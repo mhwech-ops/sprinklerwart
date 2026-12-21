@@ -26,7 +26,7 @@ class Writer {
       this.y = M;
     }
   }
-  header(title: string, settings: Settings) {
+  header(title: string, settings: Settings, anlage?: string) {
     const d = this.doc;
     d.setFillColor(...BLUE);
     d.rect(0, 0, W, 24, 'F');
@@ -38,6 +38,11 @@ class Writer {
     d.setFontSize(10);
     const obj = [settings.objekt, settings.standort].filter(Boolean).join(' – ') || 'Sprinkleranlage';
     d.text(obj, M, 18);
+    if (anlage) {
+      d.setFont('helvetica', 'bold');
+      d.setFontSize(12);
+      d.text(anlage, W - M, 11, { align: 'right' });
+    }
     d.setTextColor(0, 0, 0);
     this.y = 32;
   }
@@ -228,7 +233,8 @@ function lager(w: Writer, c: LagerCheck) {
 
 export function checkPdf(c: AnyCheck, settings: Settings): jsPDF {
   const w = new Writer();
-  w.header(`Kontrollblatt – ${kindLabel(c.kind)}`, settings);
+  w.header(`Kontrollblatt – ${kindLabel(c.kind)}`, settings, c.anlageName);
+  w.row('Anlage', c.anlageName || '–');
   w.row('Datum', fmtDateTime(c.datum));
   w.row('Durchgeführt von', c.name);
   if (settings.sprinklerwart) w.row('Sprinklerwart', settings.sprinklerwart);
@@ -242,9 +248,10 @@ export function checkPdf(c: AnyCheck, settings: Settings): jsPDF {
   return w.doc;
 }
 
-export function monthReportPdf(checks: AnyCheck[], key: string, settings: Settings): jsPDF {
+/** anlage = Name der Anlage, oder undefined fuer alle Anlagen */
+export function monthReportPdf(checks: AnyCheck[], key: string, settings: Settings, anlage?: string): jsPDF {
   const w = new Writer();
-  w.header(`Monatsbericht ${monthLabel(key)}`, settings);
+  w.header(`Monatsbericht ${monthLabel(key)}`, settings, anlage ?? 'Alle Anlagen');
   const d = w.doc;
   const counts = {
     weekly: checks.filter((c) => c.kind === 'weekly').length,
@@ -260,10 +267,11 @@ export function monthReportPdf(checks: AnyCheck[], key: string, settings: Settin
 
   w.h2('Alle Kontrollen');
   // Tabelle
-  const cols = [M, M + 30, M + 85, M + 112, M + 135];
-  d.setFontSize(9);
+  const multi = !anlage;
+  const cols = multi ? [M, M + 26, M + 62, M + 102, M + 124, M + 146] : [M, M + 30, M + 85, M + 112, M + 135];
+  d.setFontSize(multi ? 8 : 9);
   d.setFont('helvetica', 'bold');
-  ['Datum', 'Art', 'VOR', 'NACH', 'Status / Name'].forEach((t, i) => d.text(t, cols[i], w.y));
+  (multi ? ['Datum', 'Anlage', 'Art', 'VOR', 'NACH', 'Status / Name'] : ['Datum', 'Art', 'VOR', 'NACH', 'Status / Name']).forEach((t, i) => d.text(t, cols[i], w.y));
   w.y += 5;
   d.setFont('helvetica', 'normal');
   const sorted = [...checks].sort((a, b) => a.datum.localeCompare(b.datum));
@@ -273,12 +281,18 @@ export function monthReportPdf(checks: AnyCheck[], key: string, settings: Settin
     if (c.kind === 'weekly') { vor = c.druckVor; nach = c.druckNach; }
     if (c.kind === 'monthly') { vor = parseBar(c.data.rueckDruckVor); nach = parseBar(c.data.rueckDruckNach); }
     d.setTextColor(0, 0, 0);
-    d.text(fmtDate(c.datum) + ' ' + fmtTime(c.datum), cols[0], w.y);
-    d.text(kindLabel(c.kind).replace('Funktionskontrolle', 'Funktionskontr.'), cols[1], w.y);
-    d.text(c.kind === 'lager' ? '' : formatBar(vor), cols[2], w.y);
-    d.text(c.kind === 'lager' ? '' : formatBar(nach), cols[3], w.y);
+    const cells = [
+      fmtDate(c.datum) + ' ' + fmtTime(c.datum),
+      ...(multi ? [d.splitTextToSize(c.anlageName || '–', 34)[0] as string] : []),
+      multi
+        ? kindLabel(c.kind).replace('Wöchentliche Kontrolle', 'Wöchentlich').replace('Monatliche Funktionskontrolle', 'Monatlich')
+        : kindLabel(c.kind).replace('Funktionskontrolle', 'Funktionskontr.'),
+      c.kind === 'lager' ? '' : formatBar(vor),
+      c.kind === 'lager' ? '' : formatBar(nach),
+    ];
+    cells.forEach((t, i) => d.text(t, cols[i], w.y));
     d.setTextColor(...(c.status === 'ok' ? GREEN : RED));
-    d.text(`${STATUS_LABEL[c.status]} · ${c.name}`.slice(0, 40), cols[4], w.y);
+    d.text(`${STATUS_LABEL[c.status]} · ${c.name}`.slice(0, multi ? 30 : 40), cols[cols.length - 1], w.y);
     w.y += 5.5;
   });
   d.setTextColor(0, 0, 0);
@@ -288,7 +302,7 @@ export function monthReportPdf(checks: AnyCheck[], key: string, settings: Settin
     w.h2('Abweichungen und Bemerkungen');
     abw.forEach((c) => {
       const txt = [...c.abweichungen, c.bemerkung].filter(Boolean).join('; ');
-      w.row(`${fmtDate(c.datum)} ${kindLabel(c.kind)}`, txt, c.status === 'ok' ? undefined : RED);
+      w.row(`${fmtDate(c.datum)} ${kindLabel(c.kind)}${multi ? ` – ${c.anlageName}` : ''}`, txt, c.status === 'ok' ? undefined : RED);
     });
   }
   if (!checks.length) w.para('Keine Kontrollen in diesem Monat erfasst.');

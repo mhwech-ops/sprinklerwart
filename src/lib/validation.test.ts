@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { checkRange, isUnfavourableTime, nachGreaterThanVor, parseBar } from './validation';
-import { DEFAULT_SETTINGS } from './defaults';
+import { DEFAULT_ANLAGE } from './defaults';
 import { weeklyDeviations, weeklyStepMissing, type WeeklyInput } from './weekly';
 
-const S = DEFAULT_SETTINGS;
+const S = DEFAULT_ANLAGE;
 
 describe('parseBar', () => {
   it('liest Komma und Punkt', () => {
@@ -97,6 +97,6 @@ describe('Formatierung', () => {
     expect(formatBar(9.5)).toBe('9,5 bar');
     expect(formatBar(12)).toBe('12,0 bar');
     expect(formatBar(9.25)).toBe('9,25 bar');
-    expect(formatRange(DEFAULT_SETTINGS.sollNach)).toBe('12,0 – 14,4 bar');
+    expect(formatRange(DEFAULT_ANLAGE.sollNach)).toBe('12,0 – 14,4 bar');
   });
 });

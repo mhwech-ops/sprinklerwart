@@ -1,4 +1,4 @@
-import type { Settings } from './types';
+import type { Anlage, Settings } from './types';
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'main',
@@ -9,12 +9,23 @@ export const DEFAULT_SETTINGS: Settings = {
   telFeuerwehr: '',
   telFachfirma: '',
   telVorgesetzter: '',
+  timerMinuten: 10,
+};
+
+export const DEFAULT_ANLAGE: Omit<Anlage, 'id'> = {
+  name: 'Sprinkler 1',
+  bereich: '',
+  sort: 0,
   sollVor: { label: 'ca. 9,5 bar', min: 9.0, max: 10.0 },
   sollNach: { label: '12 – 14,4 bar', min: 12.0, max: 14.4 },
   sollAbstroem: { label: 'Abfall auf ca. 9,3 bar', min: 9.0, max: 9.6 },
   schieber: ['Hauptabsperrschieber', 'Schieber Alarmventil', 'Schieber Glykol-Bereich'],
-  timerMinuten: 10,
 };
+
+export function anlageLabel(a: Pick<Anlage, 'name' | 'bereich'> | undefined | null): string {
+  if (!a) return '';
+  return a.bereich.trim() ? `${a.name} (${a.bereich.trim()})` : a.name;
+}
 
 export const NOTRUF_FEUERWEHR = '118';
 export const NOTRUF_EURO = '112';

@@ -1,4 +1,4 @@
-import type { Settings } from './types';
+import type { AnlageConfig } from './types';
 import { checkRange, nachGreaterThanVor } from './validation';
 
 export interface WeeklyInput {
@@ -11,7 +11,7 @@ export interface WeeklyInput {
   unterschrift: string;
 }
 
-export function weeklyDeviations(w: WeeklyInput, s: Settings): string[] {
+export function weeklyDeviations(w: WeeklyInput, s: AnlageConfig): string[] {
   const out: string[] = [];
   const rv = checkRange(w.druckVor, s.sollVor);
   if (rv === 'low' || rv === 'high') out.push('Druck VOR Alarmventil ausserhalb Sollbereich');

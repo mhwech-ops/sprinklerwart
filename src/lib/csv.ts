@@ -26,7 +26,7 @@ const num = (v: number | null | undefined) =>
 /** CSV mit Semikolon (Excel CH) */
 export function checksToCsv(checks: AnyCheck[]): string {
   const header = [
-    'ID', 'Datum', 'Art', 'Status', 'Name', 'Objekt',
+    'ID', 'Datum', 'Anlage', 'Art', 'Status', 'Name', 'Objekt',
     'Druck VOR (bar)', 'Druck NACH (bar)', 'Abströmdruck (bar)',
     'Dauer (min)', 'Timer-Neustarts', 'Abweichungen', 'Bemerkung',
   ];
@@ -43,7 +43,7 @@ export function checksToCsv(checks: AnyCheck[]): string {
       restarts = String(c.data.timer?.restarts.length ?? 0);
     }
     return [
-      c.id, fmtDateTime(c.datum), kindLabel(c.kind), STATUS_LABEL[c.status], c.name, c.objekt,
+      c.id, fmtDateTime(c.datum), c.anlageName ?? '', kindLabel(c.kind), STATUS_LABEL[c.status], c.name, c.objekt,
       num(vor), num(nach), num(ab), dauer, restarts, c.abweichungen.join(' | '), c.bemerkung,
     ].map(esc).join(';');
   });

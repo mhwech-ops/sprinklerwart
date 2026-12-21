@@ -8,11 +8,14 @@ import Lager from './pages/Lager';
 import Rules from './pages/Rules';
 import Help from './pages/Help';
 import SettingsPage from './pages/Settings';
+import Anlagen, { AnlageEdit } from './pages/Anlagen';
 
 export default function App() {
   const route = useRoute();
   const detail = route.match(/^\/verlauf\/(\d+)$/);
   if (detail) return <CheckDetail id={Number(detail[1])} />;
+  const anlage = route.match(/^\/anlage\/(\d+)$/);
+  if (anlage) return <AnlageEdit key={anlage[1]} id={Number(anlage[1])} />;
   switch (route) {
     case '/woche':
       return <Weekly />;
@@ -26,6 +29,8 @@ export default function App() {
       return <Rules />;
     case '/hilfe':
       return <Help />;
+    case '/anlagen':
+      return <Anlagen />;
     case '/einstellungen':
       return <SettingsPage />;
     default:

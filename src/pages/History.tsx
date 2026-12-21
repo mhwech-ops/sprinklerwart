@@ -4,7 +4,8 @@ import { ChevronRight, Download, FileJson, FileSpreadsheet, FileText, Upload } f
 import { Alert, Button, Card, Page, StatusPill } from '../components/ui';
 import { PressureChart, type Point } from '../components/PressureChart';
 import { db, exportBackup, importBackup, validateBackup } from '../lib/db';
-import { useSettings } from '../lib/hooks';
+import { useCurrentAnlage, useSettings } from '../lib/hooks';
+import { anlageLabel } from '../lib/defaults';
 import { fmtDate, fmtTime, monthKey, monthLabel } from '../lib/dates';
 import { checksToCsv, downloadBlob, kindLabel } from '../lib/csv';
 import { monthReportPdf } from '../lib/pdf';
@@ -17,13 +18,21 @@ export default function History() {
   const checks = useLiveQuery(() => db.checks.orderBy('datum').reverse().toArray(), []) ?? [];
   const [kind, setKind] = useState<'all' | 'weekly' | 'monthly' | 'lager'>('all');
   const [month, setMonth] = useState<string>('all');
+  const { anlage: current, anlagen } = useCurrentAnlage();
+  const [anlageF, setAnlageF] = useState<string>('all');
+  const multi = (anlagen?.length ?? 0) > 1;
+  const filterAnlage = anlageF === 'all' ? undefined : anlagen?.find((a) => String(a.id) === anlageF);
+  // Diagramm immer fuer eine Anlage (gefilterte oder aktuelle)
+  const chartAnlage = filterAnlage ?? current;
   const [msg, setMsg] = useState<{ tone: 'green' | 'red'; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const months = useMemo(() => Array.from(new Set(checks.map((c) => monthKey(c.datum)))).sort().reverse(), [checks]);
-  const filtered = checks.filter((c) => (kind === 'all' || c.kind === kind) && (month === 'all' || monthKey(c.datum) === month));
+  const filtered = checks.filter(
+    (c) => (kind === 'all' || c.kind === kind) && (month === 'all' || monthKey(c.datum) === month) && (anlageF === 'all' || String(c.anlageId) === anlageF),
+  );
 
-  const points: Point[] = checks.flatMap((c: AnyCheck) => {
+  const points: Point[] = checks.filter((c) => c.anlageId === chartAnlage?.id).flatMap((c: AnyCheck) => {
     if (c.kind === 'weekly') return [{ t: new Date(c.datum).getTime(), vor: c.druckVor, nach: c.druckNach }];
     if (c.kind === 'monthly' && c.status !== 'abgebrochen')
       return [{ t: new Date(c.datum).getTime(), vor: parseBar(c.data.rueckDruckVor), nach: parseBar(c.data.rueckDruckNach) }];
@@ -48,6 +57,17 @@ export default function History() {
   return (
     <Page title="Verlauf">
       <Card className="space-y-3">
+        {multi && (
+          <label className="block space-y-1">
+            <span className="text-sm font-semibold text-gray-600">Anlage</span>
+            <select value={anlageF} onChange={(e) => setAnlageF(e.target.value)} className="w-full h-14 rounded-xl border-2 border-gray-300 px-3 bg-white">
+              <option value="all">Alle Anlagen</option>
+              {anlagen!.map((a) => (
+                <option key={a.id} value={String(a.id)}>{anlageLabel(a)}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <label className="space-y-1">
             <span className="text-sm font-semibold text-gray-600">Art</span>
@@ -77,6 +97,7 @@ export default function History() {
             <span className={`w-3 self-stretch rounded-full ${c.status === 'ok' ? 'bg-ok' : 'bg-warn'}`} />
             <div className="flex-1 min-w-0">
               <div className="font-bold">{kindLabel(c.kind)}</div>
+              {multi && c.anlageName && <div className="text-brand font-semibold text-base leading-tight">{c.anlageName}</div>}
               <div className="text-gray-600 text-base">{fmtDate(c.datum)}, {fmtTime(c.datum)} · {c.name}</div>
             </div>
             <StatusPill status={c.status} />
@@ -86,17 +107,19 @@ export default function History() {
       </div>
 
       <Card className="space-y-2">
-        <h2 className="font-bold text-lg text-brand">Druckverlauf</h2>
-        <PressureChart points={points} sollVor={s.sollVor} sollNach={s.sollNach} />
+        <h2 className="font-bold text-lg text-brand">Druckverlauf{chartAnlage && multi ? ` – ${anlageLabel(chartAnlage)}` : ''}</h2>
+        {chartAnlage && <PressureChart points={points} sollVor={chartAnlage.sollVor} sollNach={chartAnlage.sollNach} />}
       </Card>
 
       <Card className="space-y-3">
         <h2 className="font-bold text-lg text-brand">Export & Sicherung</h2>
         <Button className="w-full" onClick={() => {
-          const list = checks.filter((c) => monthKey(c.datum) === reportMonth);
-          void downloadBlob(monthReportPdf(list, reportMonth, s).output('blob'), `Monatsbericht_${reportMonth}.pdf`, 'application/pdf');
+          const list = checks.filter((c) => monthKey(c.datum) === reportMonth && (!filterAnlage || c.anlageId === filterAnlage.id));
+          const label = filterAnlage ? anlageLabel(filterAnlage) : multi ? undefined : anlageLabel(current);
+          const suffix = filterAnlage ? `_${filterAnlage.name.replace(/\s+/g, '-')}` : '';
+          void downloadBlob(monthReportPdf(list, reportMonth, s, label).output('blob'), `Monatsbericht_${reportMonth}${suffix}.pdf`, 'application/pdf');
         }}>
-          <FileText size={22} /> Monatsbericht PDF ({monthLabel(reportMonth)})
+          <FileText size={22} /> Monatsbericht PDF ({monthLabel(reportMonth)}{multi ? `, ${filterAnlage ? filterAnlage.name : 'alle Anlagen'}` : ''})
         </Button>
         <Button variant="outline" className="w-full" onClick={() => void downloadBlob(checksToCsv([...checks].reverse()), `sprinklerwart_${stamp}.csv`, 'text/csv;charset=utf-8')}>
           <FileSpreadsheet size={22} /> Alle Daten als CSV

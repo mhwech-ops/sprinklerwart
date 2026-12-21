@@ -3,16 +3,24 @@ import { ArrowLeft, ArrowRight, Eye, Save } from 'lucide-react';
 import { HelpHint } from '../components/HelpSheet';
 import { Alert, BarInput, Button, Card, MissingList, Page, StepHeader, TextArea, TextInput, YesNo } from '../components/ui';
 import { SignaturePad } from '../components/SignaturePad';
-import { useSettings } from '../lib/hooks';
+import { useCurrentAnlage, useSettings } from '../lib/hooks';
+import { anlageLabel } from '../lib/defaults';
+import { AnlageBadge } from '../components/AnlageBadge';
 import { checkRange, formatBar, nachGreaterThanVor, parseBar, rangeMessage } from '../lib/validation';
 import { weeklyAllMissing, weeklyDeviations, weeklyStepMissing, type WeeklyInput } from '../lib/weekly';
 import { addCheck } from '../lib/db';
 import { navigate } from '../lib/router';
-import type { WeeklyCheck } from '../lib/types';
+import type { Anlage, WeeklyCheck } from '../lib/types';
 
 const TITLES = ['Druck VOR Alarmventil', 'Druck NACH Alarmventil', 'Stellungsanzeigen', 'Glykolstand', 'Abschluss & Unterschrift'];
 
 export default function Weekly() {
+  const { anlage } = useCurrentAnlage();
+  if (!anlage) return <Page title="Wöchentliche Kontrolle"><p>Lade …</p></Page>;
+  return <WeeklyForm key={anlage.id} anlage={anlage} />;
+}
+
+function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
   const s = useSettings();
   const [step, setStep] = useState(1);
   const [vor, setVor] = useState('');
@@ -36,11 +44,11 @@ export default function Weekly() {
     name: nameVal,
     unterschrift: sig,
   };
-  const rVor = checkRange(input.druckVor, s.sollVor);
-  const rNach = checkRange(input.druckNach, s.sollNach);
+  const rVor = checkRange(input.druckVor, a.sollVor);
+  const rNach = checkRange(input.druckNach, a.sollNach);
   const order = nachGreaterThanVor(input.druckVor, input.druckNach);
   const missing = step <= 5 ? weeklyStepMissing(step, input) : weeklyAllMissing(input);
-  const devs = weeklyDeviations(input, s);
+  const devs = weeklyDeviations(input, a);
 
   const next = () => {
     if (missing.length) {
@@ -69,12 +77,14 @@ export default function Weekly() {
       bemerkung: bemerkung.trim(),
       unterschrift: sig,
       objekt: s.objekt,
+      anlageId: a.id!,
+      anlageName: anlageLabel(a),
       druckVor: input.druckVor,
       druckNach: input.druckNach,
       stellungOk,
       stellungBemerkung: stellungBem.trim(),
       glykolOk,
-      sollwerte: { sollVor: s.sollVor, sollNach: s.sollNach, sollAbstroem: s.sollAbstroem },
+      sollwerte: { sollVor: a.sollVor, sollNach: a.sollNach, sollAbstroem: a.sollAbstroem },
     };
     const id = await addCheck(check);
     navigate(`/verlauf/${id}`);
@@ -82,6 +92,7 @@ export default function Weekly() {
 
   return (
     <Page title="Wöchentliche Kontrolle">
+      <AnlageBadge anlage={a} />
       <Alert tone="blue" icon={<Eye size={26} />} title="Nur ablesen, anschauen, aufschreiben.">
         Keine Testschaltung, keine Feuerwehrmeldung.
       </Alert>
@@ -90,14 +101,14 @@ export default function Weekly() {
 
       {step === 1 && (
         <Card className="space-y-4">
-          <BarInput label="Manometer VOR Alarmventil (Ruhedruck)" value={vor} onChange={setVor} result={rVor} message={rangeMessage(rVor, s.sollVor)} autoFocus />
+          <BarInput label="Manometer VOR Alarmventil (Ruhedruck)" value={vor} onChange={setVor} result={rVor} message={rangeMessage(rVor, a.sollVor)} autoFocus />
           {(rVor === 'low' || rVor === 'high') && <HelpHint text="Druck ausserhalb Sollbereich: nicht selbst nachregeln, notieren, Vorgesetzten und Fachfirma informieren." />}
         </Card>
       )}
 
       {step === 2 && (
         <Card className="space-y-4">
-          <BarInput label="Manometer NACH Alarmventil (Hydrovar-Pumpe)" value={nach} onChange={setNach} result={rNach} message={rangeMessage(rNach, s.sollNach)} autoFocus />
+          <BarInput label="Manometer NACH Alarmventil (Hydrovar-Pumpe)" value={nach} onChange={setNach} result={rNach} message={rangeMessage(rNach, a.sollNach)} autoFocus />
           {order === false && (
             <Alert tone="red" title="Druck NACH ist nicht höher als Druck VOR!">
               VOR: {formatBar(input.druckVor)} · NACH: {formatBar(input.druckNach)}. Werte nochmals ablesen. Falls korrekt: Vorgesetzten und Fachfirma informieren.

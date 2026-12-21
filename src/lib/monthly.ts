@@ -1,18 +1,18 @@
-import type { MonthlyData, Settings, SchieberCheck } from './types';
+import type { AnlageConfig, MonthlyData, SchieberCheck } from './types';
 import { checkRange, nachGreaterThanVor, parseBar } from './validation';
 
 export function newSchieberList(names: string[]): SchieberCheck[] {
   return names.map((name) => ({ name, bewegt: false, stoerung: false, offen: false, quittiert: false }));
 }
 
-export function newMonthlyData(settings: Settings, now: number): MonthlyData {
+export function newMonthlyData(anlage: AnlageConfig, name: string, now: number): MonthlyData {
   return {
     startedAt: now,
     zeitWarnungBestaetigt: false,
     feuerwehrInformiert: false,
     feuerwehrInformiertAt: null,
     timer: null,
-    schieber: newSchieberList(settings.schieber),
+    schieber: newSchieberList(anlage.schieber),
     probealarmAusgeloest: false,
     alarmAngezeigt: null,
     alarmprobeventilGeschlossen: false,
@@ -33,7 +33,7 @@ export function newMonthlyData(settings: Settings, now: number): MonthlyData {
     endDrueckeSoll: false,
     abweichungGemeldet: false,
     bemerkung: '',
-    name: settings.sprinklerwart,
+    name,
     unterschrift: '',
   };
 }
@@ -43,7 +43,7 @@ export function schieberComplete(s: SchieberCheck): boolean {
 }
 
 /** Abweichungen der gemessenen Werte (fuehren zu Status "Abweichung", blockieren aber nicht). */
-export function monthlyDeviations(d: MonthlyData, settings: Settings): string[] {
+export function monthlyDeviations(d: MonthlyData, settings: AnlageConfig): string[] {
   const out: string[] = [];
   const ab = parseBar(d.abstroemDruck);
   const vor = parseBar(d.rueckDruckVor);
@@ -60,7 +60,7 @@ export function monthlyDeviations(d: MonthlyData, settings: Settings): string[] 
 }
 
 /** Liste aller noch offenen Pflichtpunkte. Leer = Abschluss moeglich. */
-export function openItems(d: MonthlyData, settings: Settings): string[] {
+export function openItems(d: MonthlyData, settings: AnlageConfig): string[] {
   const open: string[] = [];
   if (!d.zeitWarnungBestaetigt) open.push('Zeitpunkt geprüft / bestätigt');
   if (!d.feuerwehrInformiert) open.push('Feuerwehr / Alarmzentrale informiert');
@@ -107,6 +107,6 @@ export function openItems(d: MonthlyData, settings: Settings): string[] {
   return open;
 }
 
-export function canFinish(d: MonthlyData, settings: Settings): boolean {
+export function canFinish(d: MonthlyData, settings: AnlageConfig): boolean {
   return openItems(d, settings).length === 0;
 }

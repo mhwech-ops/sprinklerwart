@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS } from './defaults';
+import { DEFAULT_ANLAGE } from './defaults';
 import { canFinish, monthlyDeviations, newMonthlyData, openItems } from './monthly';
 import { startTimer } from './timer';
 import type { MonthlyData } from './types';
 
-const S = { ...DEFAULT_SETTINGS, schieber: ['S1', 'S2'], sprinklerwart: 'Tinu' };
+const S = { ...DEFAULT_ANLAGE, schieber: ['S1', 'S2'] };
 
 function complete(): MonthlyData {
-  const d = newMonthlyData(S, 0);
+  const d = newMonthlyData(S, 'Tinu', 0);
   return {
     ...d,
     zeitWarnungBestaetigt: true,
@@ -37,11 +37,11 @@ function complete(): MonthlyData {
 
 describe('Monatliche Pflichtschritte', () => {
   it('neue Kontrolle hat viele offene Punkte', () => {
-    const open = openItems(newMonthlyData(S, 0), S);
+    const open = openItems(newMonthlyData(S, 'Tinu', 0), S);
     expect(open).toContain('Feuerwehr / Alarmzentrale informiert');
     expect(open).toContain('Glykol-Bestätigung (kein Frischwasser eingespeist)');
     expect(open).toContain('Unterschrift');
-    expect(canFinish(newMonthlyData(S, 0), S)).toBe(false);
+    expect(canFinish(newMonthlyData(S, 'Tinu', 0), S)).toBe(false);
   });
 
   it('vollständig ausgefüllt → Abschluss möglich', () => {
@@ -49,8 +49,9 @@ describe('Monatliche Pflichtschritte', () => {
     expect(canFinish(complete(), S)).toBe(true);
   });
 
-  it('Name wird aus Einstellungen vorbelegt', () => {
-    expect(newMonthlyData(S, 0).name).toBe('Tinu');
+  it('Name und Schieber der Anlage werden vorbelegt', () => {
+    expect(newMonthlyData(S, 'Tinu', 0).name).toBe('Tinu');
+    expect(newMonthlyData(S, 'Tinu', 0).schieber.map((x) => x.name)).toEqual(['S1', 'S2']);
   });
 
   it.each([

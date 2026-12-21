@@ -30,7 +30,7 @@ export default function CheckDetail({ id }: { id: number }) {
   if (c === undefined) return <Page title="Kontrolle" back="/verlauf"><p>Lade …</p></Page>;
   if (c === null) return <Page title="Kontrolle" back="/verlauf"><p>Nicht gefunden.</p></Page>;
 
-  const file = `Kontrollblatt_${c.kind}_${c.datum.slice(0, 10)}.pdf`;
+  const file = `Kontrollblatt_${c.kind}_${(c.anlageName || '').split(' (')[0].replace(/\s+/g, '-')}_${c.datum.slice(0, 10)}.pdf`.replace('__', '_');
   const has = (k: string) => c.abweichungen.some((a) => a.includes(k));
 
   return (
@@ -40,6 +40,7 @@ export default function CheckDetail({ id }: { id: number }) {
           <span className="text-lg font-bold">{fmtDateTime(c.datum)}</span>
           <StatusPill status={c.status} />
         </div>
+        {c.anlageName && <div className="text-brand font-bold text-lg">{c.anlageName}</div>}
         <div className="text-gray-600">Durchgeführt von {c.name}</div>
       </Card>
       {c.abweichungen.length > 0 && (

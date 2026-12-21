@@ -1,16 +1,30 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AlertTriangle, BookOpen, CalendarCheck, CalendarClock, ChevronRight, History, LifeBuoy, Settings, ShieldCheck, Warehouse } from 'lucide-react';
+import { AlertTriangle, BookOpen, Building2, CalendarCheck, CalendarClock, ChevronRight, History, LifeBuoy, Settings, ShieldCheck, Warehouse } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { db } from '../lib/db';
 import { navigate } from '../lib/router';
 import { dueInfo, fmtDate } from '../lib/dates';
-import type { AnyCheck } from '../lib/types';
-import { useSettings } from '../lib/hooks';
+import type { Anlage, AnyCheck } from '../lib/types';
+import { selectAnlage, useCurrentAnlage, useSettings } from '../lib/hooks';
+import { anlageLabel } from '../lib/defaults';
 import { StatusPill } from '../components/ui';
-import { MONTHLY_DRAFT_KEY } from './Monthly';
+import { MONTHLY_DRAFT_KEY, loadDraft } from './Monthly';
 
-function lastOf(kind: string) {
-  return db.checks.where('kind').equals(kind).reverse().sortBy('datum').then((a) => a[0] as AnyCheck | undefined);
+const WEEK = 7;
+const MONTH = 31;
+
+/** Letzte Kontrolle je Anlage und Art */
+function useLastChecks() {
+  return useLiveQuery(async () => {
+    const all = await db.checks.where('kind').anyOf('weekly', 'monthly').toArray();
+    const map = new Map<string, AnyCheck>();
+    for (const c of all) {
+      const k = `${c.anlageId}-${c.kind}`;
+      const prev = map.get(k);
+      if (!prev || prev.datum < c.datum) map.set(k, c);
+    }
+    return map;
+  }, []);
 }
 
 function Tile({ title, icon, last, interval, to, color }: { title: string; icon: ReactNode; last: AnyCheck | undefined; interval: number; to: string; color: string }) {
@@ -52,6 +66,22 @@ function Tile({ title, icon, last, interval, to, color }: { title: string; icon:
   );
 }
 
+function AnlageChip({ a, active, overdue, onClick }: { a: Anlage; active: boolean; overdue: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={active}
+      className={`relative min-h-18 rounded-2xl border-2 px-4 py-2 text-left transition ${
+        active ? 'bg-brand border-brand text-white shadow-md' : 'bg-white border-gray-300 text-gray-900'
+      }`}
+    >
+      {overdue && <span className="absolute top-2 right-2 w-3.5 h-3.5 rounded-full bg-attn border-2 border-white" aria-label="Kontrolle fällig" />}
+      <div className="font-bold text-lg leading-tight pr-4">{a.name}</div>
+      {a.bereich && <div className={`text-sm leading-tight ${active ? 'opacity-90' : 'text-gray-600'}`}>{a.bereich}</div>}
+    </button>
+  );
+}
+
 function MenuItem({ icon, label, to }: { icon: ReactNode; label: string; to: string }) {
   return (
     <button onClick={() => navigate(to)} className="bg-white rounded-2xl shadow-sm min-h-24 p-3 flex flex-col items-center justify-center gap-2 text-brand font-semibold active:bg-brand/10">
@@ -63,9 +93,13 @@ function MenuItem({ icon, label, to }: { icon: ReactNode; label: string; to: str
 
 export default function Home() {
   const settings = useSettings();
-  const lastWeekly = useLiveQuery(() => lastOf('weekly'), []);
-  const lastMonthly = useLiveQuery(() => lastOf('monthly'), []);
-  const hasDraft = typeof localStorage !== 'undefined' && !!localStorage.getItem(MONTHLY_DRAFT_KEY);
+  const { anlage, anlagen } = useCurrentAnlage();
+  const last = useLastChecks();
+  const draft = loadDraft();
+  const draftAnlage = draft ? anlagen?.find((a) => a.id === draft.anlageId) : undefined;
+
+  const isOverdue = (a: Anlage) =>
+    !!last && (dueInfo(last.get(`${a.id}-weekly`)?.datum, WEEK).overdue || dueInfo(last.get(`${a.id}-monthly`)?.datum, MONTH).overdue);
 
   return (
     <div className="min-h-screen">
@@ -79,19 +113,43 @@ export default function Home() {
         </div>
       </header>
       <main className="max-w-2xl mx-auto p-4 space-y-5 safe-bottom">
-        {hasDraft && (
-          <button onClick={() => navigate('/monat')} className="w-full rounded-2xl bg-attn text-white p-4 font-bold text-lg flex items-center gap-3 animate-alarm">
-            <AlertTriangle size={28} /> Monatliche Kontrolle läuft noch – fortsetzen
+        {draft && typeof localStorage !== 'undefined' && localStorage.getItem(MONTHLY_DRAFT_KEY) && (
+          <button onClick={() => navigate('/monat')} className="w-full rounded-2xl bg-attn text-white p-4 font-bold text-lg flex items-center gap-3 animate-alarm text-left">
+            <AlertTriangle size={28} className="shrink-0" /> Monatliche Kontrolle läuft noch{draftAnlage ? ` – ${anlageLabel(draftAnlage)}` : ''}. Fortsetzen
           </button>
         )}
-        <Tile title="Wöchentliche Kontrolle" icon={<CalendarCheck size={36} />} last={lastWeekly} interval={7} to="/woche" color="bg-brand" />
-        <Tile title="Monatliche Funktionskontrolle" icon={<CalendarClock size={36} />} last={lastMonthly} interval={31} to="/monat" color="bg-[#163A5B]" />
+
+        {anlagen && anlagen.length > 1 && (
+          <section className="space-y-2">
+            <h2 className="font-bold text-gray-700 flex items-center gap-2">
+              <Building2 size={20} /> Anlage wählen
+            </h2>
+            <div className="grid grid-cols-2 gap-3">
+              {anlagen.map((a) => (
+                <AnlageChip key={a.id} a={a} active={a.id === anlage?.id} overdue={isOverdue(a)} onClick={() => selectAnlage(a.id!)} />
+              ))}
+            </div>
+          </section>
+        )}
+        {anlagen && anlagen.length === 1 && anlage && (
+          <div className="flex items-center gap-2 text-brand font-bold text-lg">
+            <Building2 size={22} /> {anlageLabel(anlage)}
+          </div>
+        )}
+
+        {anlage && (
+          <>
+            <Tile title="Wöchentliche Kontrolle" icon={<CalendarCheck size={36} />} last={last?.get(`${anlage.id}-weekly`)} interval={WEEK} to="/woche" color="bg-brand" />
+            <Tile title="Monatliche Funktionskontrolle" icon={<CalendarClock size={36} />} last={last?.get(`${anlage.id}-monthly`)} interval={MONTH} to="/monat" color="bg-[#163A5B]" />
+          </>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <MenuItem icon={<History size={30} />} label="Verlauf" to="/verlauf" />
           <MenuItem icon={<Warehouse size={30} />} label="Lager-Check" to="/lager" />
           <MenuItem icon={<BookOpen size={30} />} label="Regeln" to="/regeln" />
           <MenuItem icon={<LifeBuoy size={30} />} label="Wenn etwas nicht stimmt" to="/hilfe" />
           <MenuItem icon={<Settings size={30} />} label="Einstellungen" to="/einstellungen" />
+          <MenuItem icon={<Building2 size={30} />} label="Anlagen verwalten" to="/anlagen" />
         </div>
         {!settings.telFeuerwehr && (
           <button onClick={() => navigate('/einstellungen')} className="w-full text-left rounded-2xl border-l-8 border-attn bg-attn/10 p-4 font-semibold">

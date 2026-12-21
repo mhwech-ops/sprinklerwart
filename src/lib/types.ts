@@ -5,6 +5,23 @@ export interface Sollwert {
   max: number;
 }
 
+/** Technische Werte einer Anlage (Sollwerte, Schieber) */
+export interface AnlageConfig {
+  sollVor: Sollwert;
+  sollNach: Sollwert;
+  sollAbstroem: Sollwert;
+  schieber: string[];
+}
+
+export interface Anlage extends AnlageConfig {
+  id?: number;
+  /** z.B. "Sprinkler 1" */
+  name: string;
+  /** z.B. "Ladenlokal" */
+  bereich: string;
+  sort: number;
+}
+
 export interface Settings {
   id: 'main';
   objekt: string;
@@ -14,10 +31,6 @@ export interface Settings {
   telFeuerwehr: string;
   telFachfirma: string;
   telVorgesetzter: string;
-  sollVor: Sollwert;
-  sollNach: Sollwert;
-  sollAbstroem: Sollwert;
-  schieber: string[];
   timerMinuten: number;
 }
 
@@ -41,6 +54,9 @@ interface BaseCheck {
   bemerkung: string;
   unterschrift: string; // PNG data URL
   objekt: string;
+  anlageId: number;
+  /** Name der Anlage zum Zeitpunkt der Kontrolle, z.B. "Sprinkler 1 (Ladenlokal)" */
+  anlageName: string;
 }
 
 export interface WeeklyCheck extends BaseCheck {

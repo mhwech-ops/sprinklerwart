@@ -13,13 +13,18 @@ import { checkRange, formatBar, isIdealTime, isUnfavourableTime, nachGreaterThan
 import { fmtTime } from '../lib/dates';
 import { navigate } from '../lib/router';
 import { unlockAudio } from '../lib/alarm';
-import type { MonthlyCheck, MonthlyData, SchieberCheck, Settings } from '../lib/types';
+import type { Anlage, MonthlyCheck, MonthlyData, SchieberCheck, Settings } from '../lib/types';
+import { useCurrentAnlage } from '../lib/hooks';
+import { anlageLabel } from '../lib/defaults';
+import { AnlageBadge } from '../components/AnlageBadge';
 
 export const MONTHLY_DRAFT_KEY = 'sprinklerwart.monthlyDraft';
 
 interface Draft {
   step: number;
   data: MonthlyData;
+  /** Anlage, fuer die die laufende Kontrolle gilt */
+  anlageId?: number;
 }
 
 const TITLES = [
@@ -39,7 +44,7 @@ const TITLES = [
 ];
 const TOTAL = TITLES.length;
 
-function loadDraft(): Draft | null {
+export function loadDraft(): Draft | null {
   try {
     const raw = localStorage.getItem(MONTHLY_DRAFT_KEY);
     return raw ? (JSON.parse(raw) as Draft) : null;
@@ -50,13 +55,17 @@ function loadDraft(): Draft | null {
 
 export default function Monthly() {
   const stored = useLiveQuery(() => db.settings.get('main').then((x) => x ?? null), []);
-  if (stored === undefined) return <Page title="Monatliche Funktionskontrolle"><p>Lade …</p></Page>;
+  const { anlage: current, anlagen } = useCurrentAnlage();
+  if (stored === undefined || !anlagen || !current) return <Page title="Monatliche Funktionskontrolle"><p>Lade …</p></Page>;
   const settings: Settings = { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
-  return <MonthlyWizard settings={settings} />;
+  // Laeuft schon eine Kontrolle, gilt deren Anlage
+  const draft = loadDraft();
+  const anlage = (draft?.anlageId !== undefined && anlagen.find((a) => a.id === draft.anlageId)) || current;
+  return <MonthlyWizard key={anlage.id} settings={settings} anlage={anlage} />;
 }
 
-function MonthlyWizard({ settings: s }: { settings: Settings }) {
-  const [draft, setDraft] = useState<Draft>(() => loadDraft() ?? { step: 0, data: newMonthlyData(s, Date.now()) });
+function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage: Anlage }) {
+  const [draft, setDraft] = useState<Draft>(() => loadDraft() ?? { step: 0, data: newMonthlyData(a, s.sprinklerwart, Date.now()), anlageId: a.id });
   const [showMissing, setShowMissing] = useState(false);
   const [confirmAbort, setConfirmAbort] = useState(false);
   const { step, data: d } = draft;
@@ -86,7 +95,7 @@ function MonthlyWizard({ settings: s }: { settings: Settings }) {
     }
   };
   const softMissing = (n: number): string[] => {
-    const all = openItems(d, s);
+    const all = openItems(d, a);
     const map: Record<number, (x: string) => boolean> = {
       4: (x) => x.startsWith('Schieber'),
       5: (x) => x.startsWith('Probealarm') || x.startsWith('Alarmprobeventil'),
@@ -114,11 +123,11 @@ function MonthlyWizard({ settings: s }: { settings: Settings }) {
     goto(step + 1);
   };
 
-  const devs = monthlyDeviations(d, s);
-  const open = openItems(d, s);
+  const devs = monthlyDeviations(d, a);
+  const open = openItems(d, a);
 
   const finish = async () => {
-    if (!canFinish(d, s)) {
+    if (!canFinish(d, a)) {
       setShowMissing(true);
       return;
     }
@@ -133,10 +142,12 @@ function MonthlyWizard({ settings: s }: { settings: Settings }) {
       bemerkung: d.bemerkung.trim(),
       unterschrift: d.unterschrift,
       objekt: s.objekt,
+      anlageId: a.id!,
+      anlageName: anlageLabel(a),
       data: { ...d, timer },
       endeAt: end,
       dauerMs: end - d.startedAt,
-      sollwerte: { sollVor: s.sollVor, sollNach: s.sollNach, sollAbstroem: s.sollAbstroem },
+      sollwerte: { sollVor: a.sollVor, sollNach: a.sollNach, sollAbstroem: a.sollAbstroem },
     };
     const id = await addCheck(check);
     localStorage.removeItem(MONTHLY_DRAFT_KEY);
@@ -156,10 +167,12 @@ function MonthlyWizard({ settings: s }: { settings: Settings }) {
         bemerkung: d.bemerkung.trim(),
         unterschrift: d.unterschrift,
         objekt: s.objekt,
+        anlageId: a.id!,
+        anlageName: anlageLabel(a),
         data: { ...d, timer: d.timer ? stopTimer(d.timer, end) : null },
         endeAt: end,
         dauerMs: end - d.startedAt,
-        sollwerte: { sollVor: s.sollVor, sollNach: s.sollNach, sollAbstroem: s.sollAbstroem },
+        sollwerte: { sollVor: a.sollVor, sollNach: a.sollNach, sollAbstroem: a.sollAbstroem },
       };
       await addCheck(check);
     }
@@ -170,17 +183,18 @@ function MonthlyWizard({ settings: s }: { settings: Settings }) {
   const setSchieber = (i: number, patch: Partial<SchieberCheck>) =>
     update({ schieber: d.schieber.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
 
-  const rAb = checkRange(parseBar(d.abstroemDruck), s.sollAbstroem);
+  const rAb = checkRange(parseBar(d.abstroemDruck), a.sollAbstroem);
   const vor = parseBar(d.rueckDruckVor);
   const nach = parseBar(d.rueckDruckNach);
-  const rVor = checkRange(vor, s.sollVor);
-  const rNach = checkRange(nach, s.sollNach);
+  const rVor = checkRange(vor, a.sollVor);
+  const rNach = checkRange(nach, a.sollNach);
   const order = nachGreaterThanVor(vor, nach);
 
   // ------------- Startbildschirm -------------
   if (step === 0) {
     return (
       <Page title="Monatliche Funktionskontrolle">
+        <AnlageBadge anlage={a} />
         <Alert tone="red" title="Echte Eingriffe an der Anlage.">
           Nur mit Einweisung, nie unter Zeitdruck.
         </Alert>
@@ -192,7 +206,7 @@ function MonthlyWizard({ settings: s }: { settings: Settings }) {
             <li><b>C – Rückstellung:</b> Druck, Schnüffelventil, Memory, Glykol, Feuerwehr zurückmelden, Endkontrolle</li>
           </ol>
         </Card>
-        <Button className="w-full min-h-16 text-xl" onClick={() => setDraft({ step: 1, data: newMonthlyData(s, Date.now()) })}>
+        <Button className="w-full min-h-16 text-xl" onClick={() => setDraft({ step: 1, data: newMonthlyData(a, s.sprinklerwart, Date.now()), anlageId: a.id })}>
           <Play size={26} /> Kontrolle starten
         </Button>
         <Button variant="outline" className="w-full" onClick={() => navigate('/')}>
@@ -213,6 +227,7 @@ function MonthlyWizard({ settings: s }: { settings: Settings }) {
         </button>
       }
     >
+      <div className="text-brand font-bold">{anlageLabel(a)}</div>
       <StepHeader step={step} total={TOTAL} title={TITLES[step - 1]} />
 
       {/* ---------- A1 Zeitpunkt ---------- */}
@@ -321,7 +336,7 @@ function MonthlyWizard({ settings: s }: { settings: Settings }) {
       {step === 6 && (
         <Card className="space-y-4">
           <Alert tone="teal" icon={<Droplets size={26} />} title="Nicht im Glykol-Bereich ohne Rücksprache." />
-          <BarInput label="Druck beim Abströmen (2-Zoll-Entleerhahn)" value={d.abstroemDruck} onChange={(v) => update({ abstroemDruck: v })} result={rAb} message={rangeMessage(rAb, s.sollAbstroem)} />
+          <BarInput label="Druck beim Abströmen (2-Zoll-Entleerhahn)" value={d.abstroemDruck} onChange={(v) => update({ abstroemDruck: v })} result={rAb} message={rangeMessage(rAb, a.sollAbstroem)} />
           <CheckRow checked={d.hahnGeschlossen} onChange={(v) => update({ hahnGeschlossen: v })} label="2-Zoll-Hahn wieder geschlossen" required />
         </Card>
       )}
@@ -330,8 +345,8 @@ function MonthlyWizard({ settings: s }: { settings: Settings }) {
       {step === 7 && (
         <Card className="space-y-5">
           <p>Druck über die Pumpen wiederhergestellt? Manometer erneut ablesen:</p>
-          <BarInput label="Druck VOR Alarmventil" value={d.rueckDruckVor} onChange={(v) => update({ rueckDruckVor: v })} result={rVor} message={rangeMessage(rVor, s.sollVor)} />
-          <BarInput label="Druck NACH Alarmventil" value={d.rueckDruckNach} onChange={(v) => update({ rueckDruckNach: v })} result={rNach} message={rangeMessage(rNach, s.sollNach)} />
+          <BarInput label="Druck VOR Alarmventil" value={d.rueckDruckVor} onChange={(v) => update({ rueckDruckVor: v })} result={rVor} message={rangeMessage(rVor, a.sollVor)} />
+          <BarInput label="Druck NACH Alarmventil" value={d.rueckDruckNach} onChange={(v) => update({ rueckDruckNach: v })} result={rNach} message={rangeMessage(rNach, a.sollNach)} />
           {order === false && (
             <Alert tone="red" title="Druck NACH ist nicht höher als Druck VOR!">VOR {formatBar(vor)} · NACH {formatBar(nach)}</Alert>
           )}

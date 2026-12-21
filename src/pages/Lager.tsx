@@ -3,10 +3,12 @@ import { Camera, Save, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, MissingList, Page, TextArea, TextInput } from '../components/ui';
 import { SignaturePad } from '../components/SignaturePad';
 import { LAGER_PUNKTE } from '../lib/defaults';
-import { useSettings } from '../lib/hooks';
+import { useCurrentAnlage, useSettings } from '../lib/hooks';
+import { anlageLabel } from '../lib/defaults';
+import { AnlageBadge } from '../components/AnlageBadge';
 import { addCheck } from '../lib/db';
 import { navigate } from '../lib/router';
-import type { LagerCheck, LagerPunkt } from '../lib/types';
+import type { Anlage, LagerCheck, LagerPunkt } from '../lib/types';
 
 /** Foto verkleinern (max. 1280 px, JPEG), damit die Datenbank klein bleibt */
 async function compressImage(file: File, max = 1280): Promise<string> {
@@ -30,6 +32,12 @@ async function compressImage(file: File, max = 1280): Promise<string> {
 }
 
 export default function Lager() {
+  const { anlage } = useCurrentAnlage();
+  if (!anlage) return <Page title="Lager-Check (Rundgang)"><p>Lade …</p></Page>;
+  return <LagerForm key={anlage.id} anlage={anlage} />;
+}
+
+function LagerForm({ anlage: a }: { anlage: Anlage }) {
   const s = useSettings();
   const [punkte, setPunkte] = useState<LagerPunkt[]>(() =>
     LAGER_PUNKTE.map((p) => ({ key: p.key, label: p.label, ok: null, foto: '', ort: '', bemerkung: '' })),
@@ -63,6 +71,8 @@ export default function Lager() {
       bemerkung: bemerkung.trim(),
       unterschrift: sig,
       objekt: s.objekt,
+      anlageId: a.id!,
+      anlageName: anlageLabel(a),
       punkte,
     };
     const id = await addCheck(check);
@@ -71,6 +81,7 @@ export default function Lager() {
 
   return (
     <Page title="Lager-Check (Rundgang)">
+      <AnlageBadge anlage={a} />
       <Alert tone="blue" title="Rundgang durch das Lager">Pro Punkt OK oder Mangel wählen. Bei Mangel: Foto, Ort und Bemerkung.</Alert>
       {punkte.map((p, i) => (
         <Card key={p.key} className="space-y-3">

@@ -39,6 +39,12 @@ In der App öffnen PDF/CSV/JSON-Exporte das Android-Teilen-Menü (Mail, Drive, D
 
 Lokal bauen (braucht Node 24, JDK 21, Android SDK): `npm run build && npx cap sync android && cd android && ./gradlew assembleRelease`
 
+## Browser-Version auf Netlify
+
+Live: https://cosmic-youtiao-38a6ee.netlify.app
+Aktualisieren: `npm run build`, dann bei Netlify im Projekt unter *Deploys* den Ordner `dist/` in das Feld ziehen.
+Hinweis: Browser-Version und Android-App speichern getrennt. Daten bei Bedarf per JSON-Sicherung übertragen.
+
 ## Veröffentlichung im Browser (GitHub Pages, optional)
 
 Manuell startbar über *Actions → Deploy to GitHub Pages*. Braucht ein öffentliches Repo oder GitHub Pro. Einmalig nötig: im Repository unter **Settings → Pages → Source** «GitHub Actions» wählen.
@@ -46,11 +52,15 @@ Adresse danach: `https://mhwech-ops.github.io/sprinklerwart/`
 
 ## Erste Schritte
 
-1. **Einstellungen** öffnen: Objekt, Sprinklerwart, Telefonnummern (Feuerwehr/Alarmzentrale, Fachfirma, Vorgesetzter), Schieberliste.
-2. Sollwerte prüfen – massgebend sind die Werte an der Anlage / im Kontrollbuch.
+1. **Einstellungen** öffnen: Objekt, Sprinklerwart, Telefonnummern (Feuerwehr/Alarmzentrale, Fachfirma, Vorgesetzter), Timer.
+2. **Anlagen verwalten**: Anlagen anlegen, je Anlage Bereich, Sollwerte und Schieberliste prüfen – massgebend sind die Werte an der Anlage / im Kontrollbuch.
 3. Regelmässig im **Verlauf** eine **JSON-Sicherung** exportieren (Daten liegen nur auf diesem Gerät).
 
 ## Funktionen
+
+- **Mehrere Anlagen** (z.B. Sprinkler 1 – Ladenlokal, Sprinkler 2 – Aussenbereich, Sprinkler 3 – Parkhaus):
+  jede mit eigenen Sollwerten, Schiebern und eigenem Verlauf. Auswahl auf der Startseite, Verwaltung unter *Anlagen verwalten*.
+  Daten aus früheren Versionen werden beim Update automatisch «Sprinkler 1» zugeordnet.
 
 - Startseite: letzte Kontrolle mit Status, nächste Fälligkeit, Badge «Fällig!» (wöchentlich > 7 Tage, monatlich > 31 Tage)
 - Wöchentliche Kontrolle: 5 Schritte, Sofortprüfung der Drücke, NACH > VOR, Glykol-Warnung, Unterschrift
@@ -67,4 +77,4 @@ Adresse danach: `https://mhwech-ops.github.io/sprinklerwart/`
 
 Vite · React · TypeScript · Tailwind CSS · Dexie (IndexedDB) · jsPDF · lucide-react · vite-plugin-pwa · Vitest
 
-Kernlogik (getestet): `src/lib/validation.ts` (Sollwerte), `src/lib/monthly.ts` (Pflichtschritte), `src/lib/weekly.ts`, `src/lib/timer.ts`.
+Kernlogik (getestet): `src/lib/validation.ts` (Sollwerte), `src/lib/monthly.ts` (Pflichtschritte), `src/lib/weekly.ts`, `src/lib/timer.ts`, `src/lib/db.ts` (Anlagen, Migration, Sicherung).
