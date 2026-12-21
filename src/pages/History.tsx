@@ -94,11 +94,11 @@ export default function History() {
         <h2 className="font-bold text-lg text-brand">Export & Sicherung</h2>
         <Button className="w-full" onClick={() => {
           const list = checks.filter((c) => monthKey(c.datum) === reportMonth);
-          monthReportPdf(list, reportMonth, s).save(`Monatsbericht_${reportMonth}.pdf`);
+          void downloadBlob(monthReportPdf(list, reportMonth, s).output('blob'), `Monatsbericht_${reportMonth}.pdf`, 'application/pdf');
         }}>
           <FileText size={22} /> Monatsbericht PDF ({monthLabel(reportMonth)})
         </Button>
-        <Button variant="outline" className="w-full" onClick={() => downloadBlob(checksToCsv([...checks].reverse()), `sprinklerwart_${stamp}.csv`, 'text/csv;charset=utf-8')}>
+        <Button variant="outline" className="w-full" onClick={() => void downloadBlob(checksToCsv([...checks].reverse()), `sprinklerwart_${stamp}.csv`, 'text/csv;charset=utf-8')}>
           <FileSpreadsheet size={22} /> Alle Daten als CSV
         </Button>
         <Button variant="outline" className="w-full" onClick={async () => downloadBlob(JSON.stringify(await exportBackup(), null, 1), `sprinklerwart_backup_${stamp}.json`, 'application/json')}>

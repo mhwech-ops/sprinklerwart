@@ -5,7 +5,7 @@ import { Alert, Button, Card, Page, StatusPill } from '../components/ui';
 import { db } from '../lib/db';
 import { useSettings } from '../lib/hooks';
 import { fmtDateTime, fmtTime } from '../lib/dates';
-import { kindLabel } from '../lib/csv';
+import { downloadBlob, kindLabel } from '../lib/csv';
 import { checkPdf } from '../lib/pdf';
 import { formatBar, formatRange, parseBar } from '../lib/validation';
 import { formatDuration } from '../lib/timer';
@@ -57,7 +57,7 @@ export default function CheckDetail({ id }: { id: number }) {
           <img src={c.unterschrift} alt="Unterschrift" className="max-h-32 border rounded-xl" />
         </Card>
       )}
-      <Button className="w-full min-h-16 text-xl" onClick={() => checkPdf(c, s).save(file)}>
+      <Button className="w-full min-h-16 text-xl" onClick={() => void downloadBlob(checkPdf(c, s).output('blob'), file, 'application/pdf')}>
         <FileText size={24} /> Kontrollblatt als PDF
       </Button>
       {!confirmDel ? (

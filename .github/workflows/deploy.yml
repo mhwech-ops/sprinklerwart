@@ -1,8 +1,7 @@
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: [main]
+  # Nur manuell starten (GitHub Pages ist im privaten Repo nicht verfuegbar)
   workflow_dispatch:
 
 permissions:

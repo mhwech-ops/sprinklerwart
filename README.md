@@ -26,10 +26,22 @@ Nach dem ersten Öffnen funktioniert die App ohne Internet.
 > Zum Testen im lokalen WLAN: `npm run dev -- --host` und am Handy die angezeigte IP öffnen
 > (Installation/Offline geht dort nur eingeschränkt, da kein HTTPS).
 
-## Veröffentlichung (GitHub Pages)
+## Android-App (APK)
 
-Bei jedem Push auf `main` testet und baut `.github/workflows/deploy.yml` die App und veröffentlicht sie auf GitHub Pages.
-Einmalig nötig: im Repository unter **Settings → Pages → Source** «GitHub Actions» wählen.
+Bei jedem Push auf `main` baut `.github/workflows/android.yml` die Android-App (Capacitor) und legt sie als
+**Release** ab: Repository → *Releases* → neueste Version → `Sprinklerwart.apk`.
+
+Installieren: APK auf dem Handy herunterladen, öffnen, «Installation aus unbekannten Quellen» für den Browser/Dateimanager erlauben.
+Neue Versionen installieren sich als Update über die alte – die gespeicherten Kontrollen bleiben erhalten
+(fester Signatur-Schlüssel `android/app/sprinklerwart.keystore`).
+
+In der App öffnen PDF/CSV/JSON-Exporte das Android-Teilen-Menü (Mail, Drive, Dateien …).
+
+Lokal bauen (braucht Node 24, JDK 21, Android SDK): `npm run build && npx cap sync android && cd android && ./gradlew assembleRelease`
+
+## Veröffentlichung im Browser (GitHub Pages, optional)
+
+Manuell startbar über *Actions → Deploy to GitHub Pages*. Braucht ein öffentliches Repo oder GitHub Pro. Einmalig nötig: im Repository unter **Settings → Pages → Source** «GitHub Actions» wählen.
 Adresse danach: `https://mhwech-ops.github.io/sprinklerwart/`
 
 ## Erste Schritte
