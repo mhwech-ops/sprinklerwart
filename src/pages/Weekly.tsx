@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Eye, Save } from 'lucide-react';
 import { HelpHint } from '../components/HelpSheet';
-import { Alert, BarInput, Button, Card, MissingList, Page, StepHeader, TextArea, TextInput, YesNo } from '../components/ui';
+import { Alert, BarInput, Button, Card, CheckDateField, MissingList, Page, StepHeader, TextArea, TextInput, YesNo } from '../components/ui';
 import { SignaturePad } from '../components/SignaturePad';
 import { useCurrentAnlage, useSettings } from '../lib/hooks';
 import { anlageLabel, hasGlykol } from '../lib/defaults';
@@ -9,6 +9,8 @@ import { AnlageBadge } from '../components/AnlageBadge';
 import { checkRange, formatBar, nachGreaterThanVor, parseBar, rangeMessage } from '../lib/validation';
 import { weeklyAllMissing, weeklyDeviations, weeklyStepMissing, weeklySteps, type WeeklyInput } from '../lib/weekly';
 import { addCheck } from '../lib/db';
+import { applyCheckDate, checkDateError } from '../lib/edit';
+import { fmtDateTime } from '../lib/dates';
 import { navigate } from '../lib/router';
 import type { Anlage, WeeklyCheck } from '../lib/types';
 
@@ -33,6 +35,8 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
   const [sig, setSig] = useState('');
   const [showMissing, setShowMissing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [datum, setDatum] = useState<string | null>(null);
+  const datumErr = checkDateError(datum);
 
   const nameVal = name ?? s.sprinklerwart;
   const glykol = hasGlykol(a);
@@ -72,7 +76,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
   };
 
   const save = async () => {
-    if (weeklyAllMissing(input).length) return;
+    if (weeklyAllMissing(input).length || datumErr) return;
     setSaving(true);
     const check: WeeklyCheck = {
       kind: 'weekly',
@@ -93,7 +97,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
       glykol,
       sollwerte: { sollVor: a.sollVor, sollNach: a.sollNach, sollAbstroem: a.sollAbstroem },
     };
-    const id = await addCheck(check);
+    const id = await addCheck(applyCheckDate(check, datum));
     navigate(`/verlauf/${id}`);
   };
 
@@ -153,6 +157,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
       {step === 5 && (
         <Card className="space-y-3">
           <TextArea label="Bemerkung (optional)" value={bemerkung} onChange={setBemerkung} />
+          <CheckDateField value={datum} onChange={setDatum} error={datumErr} />
           <TextInput label="Name" value={nameVal} onChange={setName} required />
           <SignaturePad value={sig} onChange={setSig} />
         </Card>
@@ -166,6 +171,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
             <SumRow label="Druck NACH" value={formatBar(input.druckNach)} ok={rNach === 'ok' && order !== false} />
             <SumRow label="Stellungsanzeigen grün" value={stellungOk ? 'Ja' : 'Nein'} ok={!!stellungOk} />
             {glykol && <SumRow label="Glykolstand in Ordnung" value={glykolOk ? 'Ja' : 'Nein'} ok={!!glykolOk} />}
+            {datum && <SumRow label="Datum (nachgetragen)" value={fmtDateTime(new Date(datum))} />}
             <SumRow label="Name" value={nameVal} />
           </Card>
           {devs.length ? (

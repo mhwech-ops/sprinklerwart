@@ -277,3 +277,32 @@ export function StepHeader({ step, total, title }: { step: number; total: number
     </div>
   );
 }
+
+/** Datum der Kontrolle: null = automatisch jetzt; sonst Wert fuer datetime-local */
+export function CheckDateField({ value, onChange, error }: { value: string | null; onChange: (v: string | null) => void; error?: string }) {
+  const shown = value ?? (() => {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  })();
+  return (
+    <div className="space-y-1">
+      <span className="font-semibold block">Datum und Uhrzeit der Kontrolle</span>
+      <div className="flex gap-2">
+        <input
+          type="datetime-local"
+          aria-label="Datum und Uhrzeit der Kontrolle"
+          value={shown}
+          onChange={(e) => onChange(e.target.value || null)}
+          className={`flex-1 min-w-0 h-14 rounded-2xl border-2 px-3 outline-none focus:ring-4 focus:ring-brand/30 ${error ? 'border-warn' : 'border-gray-300'}`}
+        />
+        {value !== null && (
+          <Button variant="outline" onClick={() => onChange(null)}>Jetzt</Button>
+        )}
+      </div>
+      <span className={`text-sm block ${error ? 'text-warn font-semibold' : 'text-gray-600'}`}>
+        {error || (value === null ? 'Automatisch: Zeitpunkt beim Speichern. Nur ändern, wenn du nachträgst.' : 'Wird als «nachgetragen» vermerkt.')}
+      </span>
+    </div>
+  );
+}

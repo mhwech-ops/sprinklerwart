@@ -38,3 +38,21 @@ describe('Kontrolle bearbeiten', () => {
     expect(s.endeAt - s.data.startedAt).toBe(1800000);
   });
 });
+
+import { applyCheckDate, checkDateError } from './edit';
+describe('Datum beim Erfassen', () => {
+  const now = new Date('2026-12-22T08:05:00Z').getTime();
+  it('ohne Auswahl oder knapp daneben: unveraendert', () => {
+    expect(applyCheckDate(weekly, null, now)).toBe(weekly);
+    expect(applyCheckDate(weekly, toLocalInput(now - 60000), now)).toBe(weekly);
+  });
+  it('anderes Datum: nachgetragen', () => {
+    const r = applyCheckDate(weekly, toLocalInput('2026-12-20T07:00:00Z'), now);
+    expect(r.datum).toBe('2026-12-20T07:00:00.000Z');
+    expect(r.nachgetragenAm).toBe(new Date(now).toISOString());
+  });
+  it('Zukunft wird abgelehnt', () => {
+    expect(checkDateError(toLocalInput(now + 3600000), now)).toMatch(/Zukunft/);
+    expect(checkDateError(null, now)).toBe('');
+  });
+});

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Camera, Save, Trash2 } from 'lucide-react';
-import { Alert, Button, Card, MissingList, Page, TextArea, TextInput } from '../components/ui';
+import { Alert, Button, Card, CheckDateField, MissingList, Page, TextArea, TextInput } from '../components/ui';
+import { applyCheckDate, checkDateError } from '../lib/edit';
 import { SignaturePad } from '../components/SignaturePad';
 import { LAGER_PUNKTE } from '../lib/defaults';
 import { useCurrentAnlage, useSettings } from '../lib/hooks';
@@ -43,6 +44,8 @@ function LagerForm({ anlage: a }: { anlage: Anlage }) {
     LAGER_PUNKTE.map((p) => ({ key: p.key, label: p.label, ok: null, foto: '', ort: '', bemerkung: '' })),
   );
   const [bemerkung, setBemerkung] = useState('');
+  const [datum, setDatum] = useState<string | null>(null);
+  const datumErr = checkDateError(datum);
   const [name, setName] = useState<string | null>(null);
   const [sig, setSig] = useState('');
   const [tried, setTried] = useState(false);
@@ -60,7 +63,7 @@ function LagerForm({ anlage: a }: { anlage: Anlage }) {
 
   const save = async () => {
     setTried(true);
-    if (missing.length) return;
+    if (missing.length || datumErr) return;
     const mangel = punkte.filter((p) => p.ok === false);
     const check: LagerCheck = {
       kind: 'lager',
@@ -75,7 +78,7 @@ function LagerForm({ anlage: a }: { anlage: Anlage }) {
       anlageName: anlageLabel(a),
       punkte,
     };
-    const id = await addCheck(check);
+    const id = await addCheck(applyCheckDate(check, datum));
     navigate(`/verlauf/${id}`);
   };
 
@@ -122,6 +125,7 @@ function LagerForm({ anlage: a }: { anlage: Anlage }) {
       ))}
       <Card className="space-y-3">
         <TextArea label="Allgemeine Bemerkung (optional)" value={bemerkung} onChange={setBemerkung} />
+        <CheckDateField value={datum} onChange={setDatum} error={datumErr} />
         <TextInput label="Name" value={nameVal} onChange={setName} required />
         <SignaturePad value={sig} onChange={setSig} />
       </Card>

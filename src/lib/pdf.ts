@@ -239,6 +239,7 @@ export function checkPdf(c: AnyCheck, settings: Settings): jsPDF {
   w.row('Anlage', c.anlageName || '–');
   w.row('Datum', fmtDateTime(c.datum));
   w.row('Durchgeführt von', c.name);
+  if (c.nachgetragenAm) w.row('Nachgetragen am', fmtDateTime(c.nachgetragenAm));
   if (settings.sprinklerwart) w.row('Sprinklerwart', settings.sprinklerwart);
   w.y += 2;
   w.status(c.status, c.abweichungen);

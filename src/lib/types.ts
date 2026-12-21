@@ -61,6 +61,8 @@ interface BaseCheck {
   anlageName: string;
   /** Glykol-System zum Zeitpunkt der Kontrolle (fehlt bei alten Daten = ja) */
   glykol?: boolean;
+  /** Gesetzt, wenn die Kontrolle mit abweichendem Datum nachgetragen wurde: Zeitpunkt der Erfassung */
+  nachgetragenAm?: string;
   /** Protokoll manueller Aenderungen nach dem Speichern */
   aenderungen?: Aenderung[];
 }

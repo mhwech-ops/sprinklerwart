@@ -104,3 +104,22 @@ export function changedFields(before: AnyCheck, after: AnyCheck): string[] {
   }
   return out;
 }
+
+const TOLERANZ_MS = 10 * 60000;
+
+/** Fehlertext fuer ein manuell gewaehltes Datum, '' = in Ordnung. null = automatisch (jetzt). */
+export function checkDateError(v: string | null, now: number = Date.now()): string {
+  if (v === null) return '';
+  const iso = fromLocalInput(v);
+  if (!iso) return 'Datum / Uhrzeit ungültig.';
+  if (new Date(iso).getTime() > now + 5 * 60000) return 'Datum liegt in der Zukunft.';
+  return '';
+}
+
+/** Gewaehltes Datum uebernehmen. Weicht es deutlich von jetzt ab, gilt die Kontrolle als nachgetragen. */
+export function applyCheckDate<T extends AnyCheck>(c: T, chosen: string | null, now: number = Date.now()): T {
+  const iso = chosen === null ? null : fromLocalInput(chosen);
+  if (!iso || Math.abs(new Date(iso).getTime() - now) <= TOLERANZ_MS) return c;
+  const moved = c.kind === 'monthly' ? (shiftMonthly(c, iso) as T) : { ...c, datum: iso };
+  return { ...moved, nachgetragenAm: new Date(now).toISOString() };
+}

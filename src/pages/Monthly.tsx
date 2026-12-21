@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AlertTriangle, ArrowLeft, ArrowRight, Ban, Clock, Droplets, Play, Save, Siren } from 'lucide-react';
-import { Alert, BarInput, Button, CallButton, Card, CheckRow, MissingList, Page, StepHeader, TextArea, TextInput, YesNo } from '../components/ui';
+import { Alert, BarInput, Button, CallButton, Card, CheckDateField, CheckRow, MissingList, Page, StepHeader, TextArea, TextInput, YesNo } from '../components/ui';
 import { SignaturePad } from '../components/SignaturePad';
 import { TimerBar } from '../components/TimerBar';
 import { HelpHint } from '../components/HelpSheet';
 import { db, addCheck } from '../lib/db';
+import { applyCheckDate, checkDateError } from '../lib/edit';
 import { DEFAULT_SETTINGS } from '../lib/defaults';
 import { canFinish, monthlySteps, monthlyDeviations, newMonthlyData, openItems, schieberComplete } from '../lib/monthly';
 import { restartTimer, startTimer, stopTimer, formatDuration } from '../lib/timer';
@@ -25,6 +26,8 @@ interface Draft {
   data: MonthlyData;
   /** Anlage, fuer die die laufende Kontrolle gilt */
   anlageId?: number;
+  /** Manuell gewaehltes Datum (Nachtrag), null/fehlt = jetzt */
+  datum?: string | null;
 }
 
 const TITLES = [
@@ -69,6 +72,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
   const [showMissing, setShowMissing] = useState(false);
   const [confirmAbort, setConfirmAbort] = useState(false);
   const { step, data: d } = draft;
+  const datumErr = checkDateError(draft.datum ?? null);
   const glykol = hasGlykol(a);
   const steps = monthlySteps(TOTAL, glykol);
   const idx = steps.indexOf(step);
@@ -132,7 +136,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
   const open = openItems(d, a);
 
   const finish = async () => {
-    if (!canFinish(d, a)) {
+    if (!canFinish(d, a) || datumErr) {
       setShowMissing(true);
       return;
     }
@@ -155,7 +159,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
       dauerMs: end - d.startedAt,
       sollwerte: { sollVor: a.sollVor, sollNach: a.sollNach, sollAbstroem: a.sollAbstroem },
     };
-    const id = await addCheck(check);
+    const id = await addCheck(applyCheckDate(check, draft.datum ?? null));
     localStorage.removeItem(MONTHLY_DRAFT_KEY);
     navigate(`/verlauf/${id}`);
   };
@@ -440,6 +444,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
         <>
           <Card className="space-y-3">
             {devs.length === 0 && <TextArea label="Bemerkung (optional)" value={d.bemerkung} onChange={(v) => update({ bemerkung: v })} />}
+            <CheckDateField value={draft.datum ?? null} onChange={(v) => setDraft((dr) => ({ ...dr, datum: v }))} error={datumErr} />
             <TextInput label="Name" value={d.name} onChange={(v) => update({ name: v })} required />
             <SignaturePad value={d.unterschrift} onChange={(v) => update({ unterschrift: v })} />
           </Card>

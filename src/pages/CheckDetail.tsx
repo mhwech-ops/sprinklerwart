@@ -42,6 +42,7 @@ export default function CheckDetail({ id }: { id: number }) {
         </div>
         {c.anlageName && <div className="text-brand font-bold text-lg">{c.anlageName}</div>}
         <div className="text-gray-600">Durchgeführt von {c.name}</div>
+        {c.nachgetragenAm && <div className="text-attn font-semibold">Nachgetragen am {fmtDateTime(c.nachgetragenAm)}</div>}
       </Card>
       {c.abweichungen.length > 0 && (
         <Alert tone="red" title="Abweichungen">
