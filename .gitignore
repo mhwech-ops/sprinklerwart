@@ -4,3 +4,7 @@ dev-dist
 *.log
 sprinklerwart-app.zip
 *.apk
+
+# Signier-Schluessel nur verschluesselt im Repo
+*.keystore
+*.jks

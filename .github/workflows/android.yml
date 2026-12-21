@@ -29,6 +29,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap sync android
+      - name: Signier-Schluessel entschluesseln
+        working-directory: android/app
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KEYSTORE_PASS" ]; then echo "::error::Secret KEYSTORE_PASS fehlt (Settings > Secrets and variables > Actions)"; exit 1; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in sprinklerwart.keystore.enc -out sprinklerwart.keystore -pass env:KEYSTORE_PASS
       - name: APK bauen
         working-directory: android
         env:

@@ -23,7 +23,8 @@ android {
         }
     }
     signingConfigs {
-        // Fester Schluessel im Repo: jede neue APK installiert sich als Update ueber die alte (Daten bleiben)
+        // Fester Schluessel (verschluesselt im Repo, wird im GitHub-Build entschluesselt):
+        // jede neue APK installiert sich als Update ueber die alte (Daten bleiben)
         release {
             storeFile file('sprinklerwart.keystore')
             storePassword 'sprinklerwart'
