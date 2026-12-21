@@ -3,6 +3,9 @@
 Web-App (PWA) für die wöchentliche Kontrolle und die monatliche Funktionskontrolle einer Sprinkleranlage.
 Läuft komplett im Browser, auch ohne Internet. **Keine Daten verlassen das Gerät** (Speicher: IndexedDB).
 
+**Download Android-App:** [neueste APK](https://github.com/mhwech-ops/sprinklerwart/releases/latest/download/Sprinklerwart.apk)
+· [alle Versionen](https://github.com/mhwech-ops/sprinklerwart/releases)
+
 ## Starten
 
 ```bash
@@ -33,7 +36,8 @@ Bei jedem Push auf `main` baut `.github/workflows/android.yml` die Android-App (
 
 Installieren: APK auf dem Handy herunterladen, öffnen, «Installation aus unbekannten Quellen» für den Browser/Dateimanager erlauben.
 Neue Versionen installieren sich als Update über die alte – die gespeicherten Kontrollen bleiben erhalten
-(fester Signatur-Schlüssel `android/app/sprinklerwart.keystore`).
+(fester Signatur-Schlüssel, im Repo nur verschlüsselt als `android/app/sprinklerwart.keystore.enc`;
+der Build entschlüsselt ihn mit dem Actions-Secret `KEYSTORE_PASS`).
 
 In der App öffnen PDF/CSV/JSON-Exporte das Android-Teilen-Menü (Mail, Drive, Dateien …).
 
