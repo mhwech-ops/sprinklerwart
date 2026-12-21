@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { FileText, Trash2 } from 'lucide-react';
+import { FileText, Pencil, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, Page, StatusPill } from '../components/ui';
 import { db } from '../lib/db';
 import { useSettings } from '../lib/hooks';
@@ -52,12 +52,22 @@ export default function CheckDetail({ id }: { id: number }) {
         <Details c={c} has={has} />
         {c.bemerkung && <Row l="Bemerkung" v={c.bemerkung} />}
       </Card>
+      {!!c.aenderungen?.length && (
+        <Alert tone="blue" title="Nachträglich geändert">
+          <ul className="list-disc pl-5">
+            {c.aenderungen.map((x) => <li key={x.at}>{fmtDateTime(x.at)}: {x.felder.join(', ')}</li>)}
+          </ul>
+        </Alert>
+      )}
       {c.unterschrift && (
         <Card>
           <div className="text-gray-600 mb-2">Unterschrift</div>
           <img src={c.unterschrift} alt="Unterschrift" className="max-h-32 border rounded-xl" />
         </Card>
       )}
+      <Button variant="outline" className="w-full" onClick={() => navigate(`/verlauf/${id}/bearbeiten`)}>
+        <Pencil size={22} /> Daten bearbeiten
+      </Button>
       <Button className="w-full min-h-14 text-lg" onClick={() => void downloadBlob(checkPdf(c, s).output('blob'), file, 'application/pdf')}>
         <FileText size={24} /> Kontrollblatt als PDF
       </Button>

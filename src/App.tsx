@@ -8,10 +8,13 @@ import Lager from './pages/Lager';
 import Rules from './pages/Rules';
 import Help from './pages/Help';
 import SettingsPage from './pages/Settings';
+import CheckEdit from './pages/CheckEdit';
 import Anlagen, { AnlageEdit } from './pages/Anlagen';
 
 export default function App() {
   const route = useRoute();
+  const edit = route.match(/^\/verlauf\/(\d+)\/bearbeiten$/);
+  if (edit) return <CheckEdit key={edit[1]} id={Number(edit[1])} />;
   const detail = route.match(/^\/verlauf\/(\d+)$/);
   if (detail) return <CheckDetail id={Number(detail[1])} />;
   const anlage = route.match(/^\/anlage\/(\d+)$/);

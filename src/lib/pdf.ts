@@ -245,6 +245,10 @@ export function checkPdf(c: AnyCheck, settings: Settings): jsPDF {
   if (c.kind === 'weekly') weekly(w, c);
   else if (c.kind === 'monthly') monthly(w, c);
   else lager(w, c);
+  if (c.aenderungen?.length) {
+    w.h2('Nachträgliche Änderungen');
+    for (const x of c.aenderungen) w.row(fmtDateTime(x.at), x.felder.join(', '));
+  }
   w.signature(c);
   w.footer();
   return w.doc;

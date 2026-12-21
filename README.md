@@ -63,6 +63,7 @@ Adresse danach: `https://mhwech-ops.github.io/sprinklerwart/`
   Daten aus früheren Versionen werden beim Update automatisch «Sprinkler 1» zugeordnet.
   Pro Anlage einstellbar: **Glykol-System ja/nein** – bei «Nein» entfallen Glykolstand (wöchentlich) und Glykol-Bestätigung (monatlich).
 
+- **Kontrollen nachträglich bearbeiten:** Datum/Uhrzeit, Anlage, Name, Messwerte, Prüfpunkte, Bemerkung, Unterschrift. Status wird neu berechnet, jede Änderung wird protokolliert (Detailansicht + PDF).
 - Startseite: letzte Kontrolle mit Status, nächste Fälligkeit, Badge «Fällig!» (wöchentlich > 7 Tage, monatlich > 31 Tage)
 - Wöchentliche Kontrolle: 5 Schritte, Sofortprüfung der Drücke, NACH > VOR, Glykol-Warnung, Unterschrift
 - Monatliche Funktionskontrolle: 13 Schritte A–C, Zeitpunkt-Warnung (Fr ab 12:00 / Wochenende),

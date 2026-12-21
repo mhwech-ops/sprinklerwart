@@ -61,6 +61,15 @@ interface BaseCheck {
   anlageName: string;
   /** Glykol-System zum Zeitpunkt der Kontrolle (fehlt bei alten Daten = ja) */
   glykol?: boolean;
+  /** Protokoll manueller Aenderungen nach dem Speichern */
+  aenderungen?: Aenderung[];
+}
+
+export interface Aenderung {
+  /** ISO-Zeitpunkt der Aenderung */
+  at: string;
+  /** Geaenderte Felder (Klartext) */
+  felder: string[];
 }
 
 export interface WeeklyCheck extends BaseCheck {
