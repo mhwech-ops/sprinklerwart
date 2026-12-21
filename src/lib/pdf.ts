@@ -156,7 +156,8 @@ function weekly(w: Writer, c: WeeklyCheck) {
   w.h2('Sichtkontrolle');
   w.check('Stellungsanzeigen Absperrorgane alle grün', c.stellungOk);
   if (c.stellungBemerkung) w.row('Bemerkung Stellungsanzeige', c.stellungBemerkung);
-  w.check('Glykolstand Vorratsbehälter in Ordnung', c.glykolOk);
+  if (c.glykol === false) w.row('Glykolstand', 'entfällt (kein Glykol-System)');
+  else w.check('Glykolstand Vorratsbehälter in Ordnung', c.glykolOk);
   if (c.bemerkung) {
     w.h2('Bemerkung');
     w.para(c.bemerkung);
@@ -198,7 +199,8 @@ function monthly(w: Writer, c: MonthlyCheck) {
     c.abweichungen.some((a) => a.includes('NACH')) ? RED : GREEN);
   w.check('Schnüffelventil bedient', d.schnueffelventil);
   w.check('Memory quittiert, Testmodus beendet', d.testmodusBeendet);
-  w.check('Kein Frischwasser ins Glykol-System eingespeist', d.glykolBestaetigt);
+  if (c.glykol === false) w.row('Glykol', 'entfällt (kein Glykol-System)');
+  else w.check('Kein Frischwasser ins Glykol-System eingespeist', d.glykolBestaetigt);
   w.check('Feuerwehr zurückgemeldet', d.feuerwehrZurueck);
 
   w.h2('Endkontrolle');

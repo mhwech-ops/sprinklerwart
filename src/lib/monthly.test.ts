@@ -97,3 +97,23 @@ describe('Monatliche Pflichtschritte', () => {
     expect(monthlyDeviations(d, S)).toContain('Druck NACH ist nicht höher als Druck VOR');
   });
 });
+
+import { monthlySteps } from './monthly';
+describe('Anlage ohne Glykol-System', () => {
+  const OHNE = { ...S, glykol: false };
+  it('Glykol-Bestätigung ist nicht Pflicht', () => {
+    const d = { ...complete(), glykolBestaetigt: false };
+    expect(openItems(d, OHNE)).toEqual([]);
+    expect(canFinish(d, OHNE)).toBe(true);
+  });
+  it('mit Glykol bleibt sie Pflicht (auch alte Anlagen ohne Angabe)', () => {
+    const d = { ...complete(), glykolBestaetigt: false };
+    const { glykol: _g, ...alt } = S;
+    void _g;
+    expect(openItems(d, alt)).toEqual(['Glykol-Bestätigung (kein Frischwasser eingespeist)']);
+  });
+  it('Schritt C10 entfällt', () => {
+    expect(monthlySteps(13, true)).toHaveLength(13);
+    expect(monthlySteps(13, false)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13]);
+  });
+});

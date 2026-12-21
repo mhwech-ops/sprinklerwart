@@ -83,7 +83,7 @@ function Details({ c, has }: { c: AnyCheck; has: (k: string) => boolean }) {
         <Row l={`Druck NACH (${formatRange(c.sollwerte.sollNach)})`} v={formatBar(c.druckNach)} ok={!has('NACH')} />
         <Row l="Stellungsanzeigen grün" v={yn(c.stellungOk)} ok={c.stellungOk} />
         {c.stellungBemerkung && <Row l="Bemerkung Stellung" v={c.stellungBemerkung} />}
-        <Row l="Glykolstand in Ordnung" v={yn(c.glykolOk)} ok={c.glykolOk} />
+        {c.glykol === false ? <Row l="Glykolstand" v="entfällt (kein Glykol)" /> : <Row l="Glykolstand in Ordnung" v={yn(c.glykolOk)} ok={c.glykolOk} />}
       </>
     );
   }
@@ -108,7 +108,7 @@ function Details({ c, has }: { c: AnyCheck; has: (k: string) => boolean }) {
         <Row l="Druck VOR (Rückstellung)" v={formatBar(parseBar(d.rueckDruckVor))} ok={!has('VOR')} />
         <Row l="Druck NACH (Rückstellung)" v={formatBar(parseBar(d.rueckDruckNach))} ok={!has('NACH')} />
         <Row l="Schnüffelventil bedient" v={yn(d.schnueffelventil)} ok={d.schnueffelventil} />
-        <Row l="Kein Frischwasser ins Glykol" v={yn(d.glykolBestaetigt)} ok={d.glykolBestaetigt} />
+        {c.glykol === false ? <Row l="Glykol" v="entfällt (kein Glykol)" /> : <Row l="Kein Frischwasser ins Glykol" v={yn(d.glykolBestaetigt)} ok={d.glykolBestaetigt} />}
         <Row l="Endkontrolle alles GRÜN" v={yn(d.endAnzeigenGruen && d.endKeineMemory && d.endSchieberOffen && d.endVentileGeschlossen)} ok={d.endAnzeigenGruen && d.endKeineMemory && d.endSchieberOffen && d.endVentileGeschlossen} />
       </>
     );

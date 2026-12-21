@@ -4,10 +4,10 @@ import { HelpHint } from '../components/HelpSheet';
 import { Alert, BarInput, Button, Card, MissingList, Page, StepHeader, TextArea, TextInput, YesNo } from '../components/ui';
 import { SignaturePad } from '../components/SignaturePad';
 import { useCurrentAnlage, useSettings } from '../lib/hooks';
-import { anlageLabel } from '../lib/defaults';
+import { anlageLabel, hasGlykol } from '../lib/defaults';
 import { AnlageBadge } from '../components/AnlageBadge';
 import { checkRange, formatBar, nachGreaterThanVor, parseBar, rangeMessage } from '../lib/validation';
-import { weeklyAllMissing, weeklyDeviations, weeklyStepMissing, type WeeklyInput } from '../lib/weekly';
+import { weeklyAllMissing, weeklyDeviations, weeklyStepMissing, weeklySteps, type WeeklyInput } from '../lib/weekly';
 import { addCheck } from '../lib/db';
 import { navigate } from '../lib/router';
 import type { Anlage, WeeklyCheck } from '../lib/types';
@@ -35,12 +35,17 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
   const [saving, setSaving] = useState(false);
 
   const nameVal = name ?? s.sprinklerwart;
+  const glykol = hasGlykol(a);
+  const steps = weeklySteps(glykol);
+  const idx = steps.indexOf(step);
+  const isLast = step === 5;
   const input: WeeklyInput = {
     druckVor: parseBar(vor),
     druckNach: parseBar(nach),
     stellungOk,
     stellungBemerkung: stellungBem,
     glykolOk,
+    glykol,
     name: nameVal,
     unterschrift: sig,
   };
@@ -56,13 +61,14 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
       return;
     }
     setShowMissing(false);
-    setStep(step + 1);
+    setStep(isLast ? 6 : steps[idx + 1]);
     window.scrollTo(0, 0);
   };
   const prev = () => {
     setShowMissing(false);
     if (step === 1) navigate('/');
-    else setStep(step - 1);
+    else if (step === 6) setStep(5);
+    else setStep(steps[idx - 1]);
   };
 
   const save = async () => {
@@ -83,7 +89,8 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
       druckNach: input.druckNach,
       stellungOk,
       stellungBemerkung: stellungBem.trim(),
-      glykolOk,
+      glykolOk: glykol ? glykolOk : null,
+      glykol,
       sollwerte: { sollVor: a.sollVor, sollNach: a.sollNach, sollAbstroem: a.sollAbstroem },
     };
     const id = await addCheck(check);
@@ -97,7 +104,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
         Keine Testschaltung, keine Feuerwehrmeldung.
       </Alert>
 
-      {step <= 5 && <StepHeader step={step} total={5} title={TITLES[step - 1]} />}
+      {step <= 5 && <StepHeader step={idx + 1} total={steps.length} title={TITLES[step - 1]} />}
 
       {step === 1 && (
         <Card className="space-y-4">
@@ -131,7 +138,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
         </Card>
       )}
 
-      {step === 4 && (
+      {step === 4 && glykol && (
         <Card className="space-y-4">
           <p className="text-lg font-semibold">Ist der Glykolstand im Vorratsbehälter in Ordnung?</p>
           <YesNo value={glykolOk} onChange={setGlykolOk} />
@@ -158,7 +165,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
             <SumRow label="Druck VOR" value={formatBar(input.druckVor)} ok={rVor === 'ok'} />
             <SumRow label="Druck NACH" value={formatBar(input.druckNach)} ok={rNach === 'ok' && order !== false} />
             <SumRow label="Stellungsanzeigen grün" value={stellungOk ? 'Ja' : 'Nein'} ok={!!stellungOk} />
-            <SumRow label="Glykolstand in Ordnung" value={glykolOk ? 'Ja' : 'Nein'} ok={!!glykolOk} />
+            {glykol && <SumRow label="Glykolstand in Ordnung" value={glykolOk ? 'Ja' : 'Nein'} ok={!!glykolOk} />}
             <SumRow label="Name" value={nameVal} />
           </Card>
           {devs.length ? (

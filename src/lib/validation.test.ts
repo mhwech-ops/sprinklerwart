@@ -100,3 +100,18 @@ describe('Formatierung', () => {
     expect(formatRange(DEFAULT_ANLAGE.sollNach)).toBe('12,0 – 14,4 bar');
   });
 });
+
+import { weeklySteps } from './weekly';
+describe('Wöchentlich ohne Glykol-System', () => {
+  const base: WeeklyInput = {
+    druckVor: 9.5, druckNach: 13, stellungOk: true, stellungBemerkung: '', glykolOk: null, glykol: false, name: 'Tinu', unterschrift: 'data:x',
+  };
+  it('Schritt 4 entfällt und ist nicht Pflicht', () => {
+    expect(weeklySteps(false)).toEqual([1, 2, 3, 5]);
+    expect(weeklyStepMissing(4, base)).toEqual([]);
+    expect(weeklyDeviations(base, S)).toEqual([]);
+  });
+  it('mit Glykol ist Schritt 4 Pflicht', () => {
+    expect(weeklyStepMissing(4, { ...base, glykol: true })).toEqual(['Glykolstand Ja/Nein']);
+  });
+});

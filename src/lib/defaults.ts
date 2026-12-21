@@ -20,7 +20,13 @@ export const DEFAULT_ANLAGE: Omit<Anlage, 'id'> = {
   sollNach: { label: '12 – 14,4 bar', min: 12.0, max: 14.4 },
   sollAbstroem: { label: 'Abfall auf ca. 9,3 bar', min: 9.0, max: 9.6 },
   schieber: ['Hauptabsperrschieber', 'Schieber Alarmventil', 'Schieber Glykol-Bereich'],
+  glykol: true,
 };
+
+/** Glykol-System vorhanden? Alte Anlagen ohne Angabe: ja */
+export function hasGlykol(a: { glykol?: boolean } | undefined | null): boolean {
+  return a?.glykol !== false;
+}
 
 export function anlageLabel(a: Pick<Anlage, 'name' | 'bereich'> | undefined | null): string {
   if (!a) return '';

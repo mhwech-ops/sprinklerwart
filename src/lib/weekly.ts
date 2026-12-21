@@ -7,6 +7,8 @@ export interface WeeklyInput {
   stellungOk: boolean | null;
   stellungBemerkung: string;
   glykolOk: boolean | null;
+  /** false = Anlage ohne Glykol-System, Schritt 4 entfaellt */
+  glykol?: boolean;
   name: string;
   unterschrift: string;
 }
@@ -19,7 +21,7 @@ export function weeklyDeviations(w: WeeklyInput, s: AnlageConfig): string[] {
   if (rn === 'low' || rn === 'high') out.push('Druck NACH Alarmventil ausserhalb Sollbereich');
   if (nachGreaterThanVor(w.druckVor, w.druckNach) === false) out.push('Druck NACH ist nicht höher als Druck VOR');
   if (w.stellungOk === false) out.push('Stellungsanzeige(n) nicht grün');
-  if (w.glykolOk === false) out.push('Glykolstand nicht in Ordnung');
+  if (w.glykol !== false && w.glykolOk === false) out.push('Glykolstand nicht in Ordnung');
   return out;
 }
 
@@ -36,6 +38,7 @@ export function weeklyStepMissing(step: number, w: WeeklyInput): string[] {
       if (w.stellungOk === false && w.stellungBemerkung.trim() === '') return ['Bemerkung zur Stellungsanzeige'];
       return [];
     case 4:
+      if (w.glykol === false) return [];
       return w.glykolOk === null ? ['Glykolstand Ja/Nein'] : [];
     case 5: {
       const m: string[] = [];
@@ -50,4 +53,9 @@ export function weeklyStepMissing(step: number, w: WeeklyInput): string[] {
 
 export function weeklyAllMissing(w: WeeklyInput): string[] {
   return [1, 2, 3, 4, 5].flatMap((s) => weeklyStepMissing(s, w));
+}
+
+/** Sichtbare Schritte der woechentlichen Kontrolle (ohne Glykol entfaellt Schritt 4) */
+export function weeklySteps(glykol: boolean): number[] {
+  return glykol ? [1, 2, 3, 4, 5] : [1, 2, 3, 5];
 }

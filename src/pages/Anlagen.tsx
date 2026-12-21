@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDown, ArrowUp, Building2, ChevronRight, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
-import { Alert, Button, Card, Page, TextInput } from '../components/ui';
+import { Alert, Button, Card, Page, TextInput, YesNo } from '../components/ui';
 import { addAnlage, db, listAnlagen } from '../lib/db';
-import { DEFAULT_ANLAGE, anlageLabel } from '../lib/defaults';
+import { DEFAULT_ANLAGE, anlageLabel, hasGlykol } from '../lib/defaults';
 import { getSelectedAnlageId, selectAnlage } from '../lib/hooks';
 import { navigate } from '../lib/router';
 import { parseBar } from '../lib/validation';
@@ -42,7 +42,7 @@ export default function Anlagen() {
             <span className="flex-1">
               <span className="font-bold text-lg block leading-tight">{a.name}</span>
               <span className="text-gray-600 text-base">
-                {a.bereich || 'kein Bereich'} · {a.schieber.length} Schieber · {counts?.get(a.id!) ?? 0} Kontrollen
+                {a.bereich || 'kein Bereich'} · {a.schieber.length} Schieber · {hasGlykol(a) ? 'mit' : 'ohne'} Glykol · {counts?.get(a.id!) ?? 0} Kontrollen
               </span>
             </span>
             <ChevronRight className="text-gray-400" />
@@ -135,6 +135,17 @@ export function AnlageEdit({ id }: { id: number }) {
         <h2 className="font-bold text-lg text-brand">Bezeichnung</h2>
         <TextInput label="Name" value={f.name} onChange={(v) => set({ name: v })} required placeholder="z.B. Sprinkler 1" />
         <TextInput label="Bereich" value={f.bereich} onChange={(v) => set({ bereich: v })} placeholder="z.B. Ladenlokal, Aussenbereich, Parkhaus" />
+      </Card>
+
+      <Card className="space-y-3">
+        <h2 className="font-bold text-lg text-brand">Glykol-System (Frostschutz)</h2>
+        <p className="text-lg">Hat diese Anlage einen Glykol-Bereich?</p>
+        <YesNo value={hasGlykol(f)} onChange={(v) => set({ glykol: v })} />
+        <p className="text-gray-600">
+          {hasGlykol(f)
+            ? 'Glykolstand (wöchentlich) und Glykol-Bestätigung (monatlich) werden abgefragt.'
+            : 'Glykol-Schritte werden bei dieser Anlage ausgeblendet.'}
+        </p>
       </Card>
 
       <Card className="space-y-4">

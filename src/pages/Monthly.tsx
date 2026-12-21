@@ -7,7 +7,7 @@ import { TimerBar } from '../components/TimerBar';
 import { HelpHint } from '../components/HelpSheet';
 import { db, addCheck } from '../lib/db';
 import { DEFAULT_SETTINGS } from '../lib/defaults';
-import { canFinish, monthlyDeviations, newMonthlyData, openItems, schieberComplete } from '../lib/monthly';
+import { canFinish, monthlySteps, monthlyDeviations, newMonthlyData, openItems, schieberComplete } from '../lib/monthly';
 import { restartTimer, startTimer, stopTimer, formatDuration } from '../lib/timer';
 import { checkRange, formatBar, isIdealTime, isUnfavourableTime, nachGreaterThanVor, parseBar, rangeMessage } from '../lib/validation';
 import { fmtTime } from '../lib/dates';
@@ -15,7 +15,7 @@ import { navigate } from '../lib/router';
 import { unlockAudio } from '../lib/alarm';
 import type { Anlage, MonthlyCheck, MonthlyData, SchieberCheck, Settings } from '../lib/types';
 import { useCurrentAnlage } from '../lib/hooks';
-import { anlageLabel } from '../lib/defaults';
+import { anlageLabel, hasGlykol } from '../lib/defaults';
 import { AnlageBadge } from '../components/AnlageBadge';
 
 export const MONTHLY_DRAFT_KEY = 'sprinklerwart.monthlyDraft';
@@ -69,6 +69,11 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
   const [showMissing, setShowMissing] = useState(false);
   const [confirmAbort, setConfirmAbort] = useState(false);
   const { step, data: d } = draft;
+  const glykol = hasGlykol(a);
+  const steps = monthlySteps(TOTAL, glykol);
+  const idx = steps.indexOf(step);
+  const nextStep = (n: number) => steps.find((x) => x > n) ?? n;
+  const prevStep = (n: number) => [...steps].reverse().find((x) => x < n) ?? 1;
 
   // Entwurf sichern (ueberlebt Neuladen / Hilfe-Seite / Akku leer)
   useEffect(() => {
@@ -120,7 +125,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
       setShowMissing(true);
       return;
     }
-    goto(step + 1);
+    goto(nextStep(step));
   };
 
   const devs = monthlyDeviations(d, a);
@@ -144,6 +149,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
       objekt: s.objekt,
       anlageId: a.id!,
       anlageName: anlageLabel(a),
+      glykol,
       data: { ...d, timer },
       endeAt: end,
       dauerMs: end - d.startedAt,
@@ -169,6 +175,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
         objekt: s.objekt,
         anlageId: a.id!,
         anlageName: anlageLabel(a),
+        glykol,
         data: { ...d, timer: d.timer ? stopTimer(d.timer, end) : null },
         endeAt: end,
         dauerMs: end - d.startedAt,
@@ -203,7 +210,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
           <ol className="list-decimal pl-6 space-y-1">
             <li><b>A – Vorbereitung:</b> Zeitpunkt, Feuerwehr informieren, Testmodus (10-Min.-Timer)</li>
             <li><b>B – Prüfschritte:</b> Schieber, Probealarm, Abströmprüfung</li>
-            <li><b>C – Rückstellung:</b> Druck, Schnüffelventil, Memory, Glykol, Feuerwehr zurückmelden, Endkontrolle</li>
+            <li><b>C – Rückstellung:</b> Druck, Schnüffelventil, Memory, {glykol ? 'Glykol, ' : ''}Feuerwehr zurückmelden, Endkontrolle</li>
           </ol>
         </Card>
         <Button className="w-full min-h-16 text-xl" onClick={() => setDraft({ step: 1, data: newMonthlyData(a, s.sprinklerwart, Date.now()), anlageId: a.id })}>
@@ -228,7 +235,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
       }
     >
       <div className="text-brand font-bold">{anlageLabel(a)}</div>
-      <StepHeader step={step} total={TOTAL} title={TITLES[step - 1]} />
+      <StepHeader step={idx + 1} total={steps.length} title={TITLES[step - 1]} />
 
       {/* ---------- A1 Zeitpunkt ---------- */}
       {step === 1 && (
@@ -335,7 +342,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
       {/* ---------- B6 Abstroemung ---------- */}
       {step === 6 && (
         <Card className="space-y-4">
-          <Alert tone="teal" icon={<Droplets size={26} />} title="Nicht im Glykol-Bereich ohne Rücksprache." />
+          {glykol && <Alert tone="teal" icon={<Droplets size={26} />} title="Nicht im Glykol-Bereich ohne Rücksprache." />}
           <BarInput label="Druck beim Abströmen (2-Zoll-Entleerhahn)" value={d.abstroemDruck} onChange={(v) => update({ abstroemDruck: v })} result={rAb} message={rangeMessage(rAb, a.sollAbstroem)} />
           <CheckRow checked={d.hahnGeschlossen} onChange={(v) => update({ hahnGeschlossen: v })} label="2-Zoll-Hahn wieder geschlossen" required />
         </Card>
@@ -384,7 +391,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
       )}
 
       {/* ---------- C10 Glykol ---------- */}
-      {step === 10 && (
+      {step === 10 && glykol && (
         <Card className="space-y-4">
           <Alert tone="teal" icon={<Droplets size={26} />} title="Glykol-System: nie Frischwasser einspeisen!" />
           <CheckRow checked={d.glykolBestaetigt} onChange={(v) => update({ glykolBestaetigt: v })} label="Es wurde kein Frischwasser ins Glykol-System eingespeist." required />
@@ -468,7 +475,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
       )}
 
       <div className="grid grid-cols-2 gap-3 pt-2">
-        <Button variant="outline" onClick={() => goto(Math.max(1, step - 1))} disabled={step === 1}>
+        <Button variant="outline" onClick={() => goto(prevStep(step))} disabled={step === 1}>
           <ArrowLeft size={22} /> Zurück
         </Button>
         {step < TOTAL && (

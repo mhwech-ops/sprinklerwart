@@ -61,6 +61,7 @@ Adresse danach: `https://mhwech-ops.github.io/sprinklerwart/`
 - **Mehrere Anlagen** (z.B. Sprinkler 1 – Ladenlokal, Sprinkler 2 – Aussenbereich, Sprinkler 3 – Parkhaus):
   jede mit eigenen Sollwerten, Schiebern und eigenem Verlauf. Auswahl auf der Startseite, Verwaltung unter *Anlagen verwalten*.
   Daten aus früheren Versionen werden beim Update automatisch «Sprinkler 1» zugeordnet.
+  Pro Anlage einstellbar: **Glykol-System ja/nein** – bei «Nein» entfallen Glykolstand (wöchentlich) und Glykol-Bestätigung (monatlich).
 
 - Startseite: letzte Kontrolle mit Status, nächste Fälligkeit, Badge «Fällig!» (wöchentlich > 7 Tage, monatlich > 31 Tage)
 - Wöchentliche Kontrolle: 5 Schritte, Sofortprüfung der Drücke, NACH > VOR, Glykol-Warnung, Unterschrift

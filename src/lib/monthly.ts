@@ -1,5 +1,6 @@
 import type { AnlageConfig, MonthlyData, SchieberCheck } from './types';
 import { checkRange, nachGreaterThanVor, parseBar } from './validation';
+import { hasGlykol } from './defaults';
 
 export function newSchieberList(names: string[]): SchieberCheck[] {
   return names.map((name) => ({ name, bewegt: false, stoerung: false, offen: false, quittiert: false }));
@@ -85,7 +86,7 @@ export function openItems(d: MonthlyData, settings: AnlageConfig): string[] {
 
   if (!d.schnueffelventil) open.push('Schnüffelventil bedient');
   if (!d.testmodusBeendet) open.push('Memory quittiert, Testmodus beendet');
-  if (!d.glykolBestaetigt) open.push('Glykol-Bestätigung (kein Frischwasser eingespeist)');
+  if (hasGlykol(settings) && !d.glykolBestaetigt) open.push('Glykol-Bestätigung (kein Frischwasser eingespeist)');
   if (!d.feuerwehrZurueck) open.push('Feuerwehr zurückgemeldet');
 
   if (!d.endAnzeigenGruen) open.push('Endkontrolle: alle Anzeigen GRÜN');
@@ -109,4 +110,13 @@ export function openItems(d: MonthlyData, settings: AnlageConfig): string[] {
 
 export function canFinish(d: MonthlyData, settings: AnlageConfig): boolean {
   return openItems(d, settings).length === 0;
+}
+
+/** Schritt-Nummer der Glykol-Bestaetigung (C10) */
+export const GLYKOL_STEP = 10;
+
+/** Sichtbare Schritte 1..total der monatlichen Kontrolle (ohne Glykol entfaellt C10) */
+export function monthlySteps(total: number, glykol: boolean): number[] {
+  const all = Array.from({ length: total }, (_, i) => i + 1);
+  return glykol ? all : all.filter((n) => n !== GLYKOL_STEP);
 }

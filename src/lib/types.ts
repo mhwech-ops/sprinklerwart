@@ -11,6 +11,8 @@ export interface AnlageConfig {
   sollNach: Sollwert;
   sollAbstroem: Sollwert;
   schieber: string[];
+  /** Hat die Anlage ein Glykol-System (Frostschutz)? Fehlt der Wert (alte Daten), gilt: ja */
+  glykol?: boolean;
 }
 
 export interface Anlage extends AnlageConfig {
@@ -57,6 +59,8 @@ interface BaseCheck {
   anlageId: number;
   /** Name der Anlage zum Zeitpunkt der Kontrolle, z.B. "Sprinkler 1 (Ladenlokal)" */
   anlageName: string;
+  /** Glykol-System zum Zeitpunkt der Kontrolle (fehlt bei alten Daten = ja) */
+  glykol?: boolean;
 }
 
 export interface WeeklyCheck extends BaseCheck {
