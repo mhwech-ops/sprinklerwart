@@ -213,7 +213,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
             <li><b>C – Rückstellung:</b> Druck, Schnüffelventil, Memory, {glykol ? 'Glykol, ' : ''}Feuerwehr zurückmelden, Endkontrolle</li>
           </ol>
         </Card>
-        <Button className="w-full min-h-16 text-xl" onClick={() => setDraft({ step: 1, data: newMonthlyData(a, s.sprinklerwart, Date.now()), anlageId: a.id })}>
+        <Button className="w-full min-h-14 text-lg" onClick={() => setDraft({ step: 1, data: newMonthlyData(a, s.sprinklerwart, Date.now()), anlageId: a.id })}>
           <Play size={26} /> Kontrolle starten
         </Button>
         <Button variant="outline" className="w-full" onClick={() => navigate('/')}>
@@ -239,7 +239,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
 
       {/* ---------- A1 Zeitpunkt ---------- */}
       {step === 1 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <div className="flex items-center gap-3 text-lg">
             <Clock size={28} className="text-brand" />
             <span>
@@ -268,11 +268,11 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
 
       {/* ---------- A2 Feuerwehr ---------- */}
       {step === 2 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <Alert tone="red" icon={<Siren size={26} />} title="Zuerst Feuerwehr / Alarmzentrale anrufen!">
             Ein Fehlalarm kostet ca. <b>CHF 1'200.–</b>. Melden: Objekt, Grund (monatliche Sprinklerkontrolle), voraussichtliche Dauer.
           </Alert>
-          <CallButton number={s.telFeuerwehr} label="Anrufen" className="w-full min-h-16 text-xl" />
+          <CallButton number={s.telFeuerwehr} label="Anrufen" className="w-full min-h-14 text-lg" />
           <CheckRow
             checked={d.feuerwehrInformiert}
             onChange={(v) => update({ feuerwehrInformiert: v, feuerwehrInformiertAt: v ? Date.now() : null })}
@@ -285,7 +285,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
 
       {/* ---------- A3 Testmodus ---------- */}
       {step === 3 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <p>Testmodus an der Brandmeldezentrale setzen. Danach den Timer starten – der Testmodus gilt <b>maximal {s.timerMinuten} Minuten</b>.</p>
           {!d.feuerwehrInformiert && <Alert tone="red" title="Feuerwehr noch nicht informiert!" />}
           {d.timer ? (
@@ -295,7 +295,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
           ) : (
             <Button
               variant="attn"
-              className="w-full min-h-20 text-xl"
+              className="w-full min-h-16 text-lg"
               disabled={!d.feuerwehrInformiert}
               onClick={() => {
                 unlockAudio();
@@ -328,7 +328,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
 
       {/* ---------- B5 Probealarm ---------- */}
       {step === 5 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <CheckRow checked={d.probealarmAusgeloest} onChange={(v) => update({ probealarmAusgeloest: v })} label="Probealarm über Alarmprobeventil ausgelöst" required />
           <p className="font-semibold text-lg">Alarm angezeigt / Glocke gehört?</p>
           <YesNo value={d.alarmAngezeigt} onChange={(v) => update({ alarmAngezeigt: v })} />
@@ -341,7 +341,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
 
       {/* ---------- B6 Abstroemung ---------- */}
       {step === 6 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           {glykol && <Alert tone="teal" icon={<Droplets size={26} />} title="Nicht im Glykol-Bereich ohne Rücksprache." />}
           <BarInput label="Druck beim Abströmen (2-Zoll-Entleerhahn)" value={d.abstroemDruck} onChange={(v) => update({ abstroemDruck: v })} result={rAb} message={rangeMessage(rAb, a.sollAbstroem)} />
           <CheckRow checked={d.hahnGeschlossen} onChange={(v) => update({ hahnGeschlossen: v })} label="2-Zoll-Hahn wieder geschlossen" required />
@@ -350,7 +350,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
 
       {/* ---------- C7 Druck ---------- */}
       {step === 7 && (
-        <Card className="space-y-5">
+        <Card className="space-y-4">
           <p>Druck über die Pumpen wiederhergestellt? Manometer erneut ablesen:</p>
           <BarInput label="Druck VOR Alarmventil" value={d.rueckDruckVor} onChange={(v) => update({ rueckDruckVor: v })} result={rVor} message={rangeMessage(rVor, a.sollVor)} />
           <BarInput label="Druck NACH Alarmventil" value={d.rueckDruckNach} onChange={(v) => update({ rueckDruckNach: v })} result={rNach} message={rangeMessage(rNach, a.sollNach)} />
@@ -365,14 +365,14 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
 
       {/* ---------- C8 ---------- */}
       {step === 8 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <CheckRow checked={d.schnueffelventil} onChange={(v) => update({ schnueffelventil: v })} label="Schnüffelventil bedient" required />
         </Card>
       )}
 
       {/* ---------- C9 ---------- */}
       {step === 9 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <CheckRow
             checked={d.testmodusBeendet}
             onChange={(v) => {
@@ -392,7 +392,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
 
       {/* ---------- C10 Glykol ---------- */}
       {step === 10 && glykol && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <Alert tone="teal" icon={<Droplets size={26} />} title="Glykol-System: nie Frischwasser einspeisen!" />
           <CheckRow checked={d.glykolBestaetigt} onChange={(v) => update({ glykolBestaetigt: v })} label="Es wurde kein Frischwasser ins Glykol-System eingespeist." required />
         </Card>
@@ -400,7 +400,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
 
       {/* ---------- C11 Feuerwehr zurueck ---------- */}
       {step === 11 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           {!d.testmodusBeendet && <Alert tone="orange" title="Testmodus ist noch nicht beendet (Schritt C9)." />}
           <CallButton number={s.telFeuerwehr} label="Feuerwehr / Alarmzentrale" variant="primary" className="w-full" />
           <CheckRow
@@ -438,7 +438,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
       {/* ---------- C13 Abschluss ---------- */}
       {step === 13 && (
         <>
-          <Card className="space-y-4">
+          <Card className="space-y-3">
             {devs.length === 0 && <TextArea label="Bemerkung (optional)" value={d.bemerkung} onChange={(v) => update({ bemerkung: v })} />}
             <TextInput label="Name" value={d.name} onChange={(v) => update({ name: v })} required />
             <SignaturePad value={d.unterschrift} onChange={(v) => update({ unterschrift: v })} />
@@ -460,7 +460,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
           ) : (
             <Alert tone="green" title="Alle Pflichtschritte erfüllt. Gesamtstatus: OK" />
           )}
-          <Button variant="ok" className="w-full min-h-16 text-xl" disabled={open.length > 0} onClick={finish}>
+          <Button variant="ok" className="w-full min-h-14 text-lg" disabled={open.length > 0} onClick={finish}>
             <Save size={26} /> Kontrolle abschliessen
           </Button>
         </>
@@ -487,8 +487,8 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
 
       {confirmAbort && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setConfirmAbort(false)}>
-          <div className="bg-white rounded-3xl p-5 max-w-md w-full space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-xl font-bold text-warn">Kontrolle abbrechen?</h2>
+          <div className="bg-white rounded-3xl p-4 max-w-md w-full space-y-3" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-lg font-bold text-warn">Kontrolle abbrechen?</h2>
             <p>Anlage im <b>sicheren Zustand</b> lassen: alle Schieber offen, alle Anzeigen grün, Ventile und Hahn geschlossen.</p>
             {d.timer && !d.testmodusBeendet && <Alert tone="red" title="Testmodus beenden und Feuerwehr zurückmelden!" />}
             {d.timer && !d.feuerwehrZurueck && <CallButton number={s.telFeuerwehr} label="Feuerwehr" className="w-full" />}

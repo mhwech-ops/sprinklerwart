@@ -24,7 +24,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`min-h-14 px-5 rounded-2xl font-semibold text-lg flex items-center justify-center gap-2 shadow-sm disabled:opacity-40 disabled:shadow-none transition ${VARIANT[variant]} ${className}`}
+      className={`min-h-12 px-4 rounded-xl font-semibold text-base flex items-center justify-center gap-2 shadow-sm disabled:opacity-40 disabled:shadow-none transition ${VARIANT[variant]} ${className}`}
       {...rest}
     >
       {children}
@@ -43,7 +43,7 @@ export function CallButton({ number, label, variant = 'danger', className = '' }
   return (
     <a
       href={`tel:${number.replace(/[^\d+]/g, '')}`}
-      className={`min-h-14 px-5 rounded-2xl font-semibold text-lg flex items-center justify-center gap-2 shadow-sm ${VARIANT[variant]} ${className}`}
+      className={`min-h-12 px-4 rounded-xl font-semibold text-base flex items-center justify-center gap-2 shadow-sm ${VARIANT[variant]} ${className}`}
     >
       <Phone size={22} /> {label} <span className="font-normal opacity-90">({number})</span>
     </a>
@@ -54,24 +54,24 @@ export function Page({ title, back = '/', children, right, sub }: { title: strin
   return (
     <div className="min-h-screen flex flex-col">
       <header className="bg-brand text-white safe-top sticky top-0 z-30 shadow">
-        <div className="flex items-center gap-2 px-2 h-16 max-w-2xl mx-auto">
+        <div className="flex items-center gap-2 px-2 h-14 max-w-3xl mx-auto">
           {back !== null && (
             <button aria-label="Zurück" className="w-12 h-12 rounded-xl flex items-center justify-center active:bg-white/15" onClick={() => navigate(back)}>
               <ArrowLeft size={28} />
             </button>
           )}
-          <h1 className="text-xl font-bold flex-1 truncate pl-1">{title}</h1>
+          <h1 className="text-lg font-bold flex-1 truncate pl-1">{title}</h1>
           {right}
         </div>
         {sub}
       </header>
-      <main className="flex-1 w-full max-w-2xl mx-auto p-4 safe-bottom space-y-4">{children}</main>
+      <main className="flex-1 w-full max-w-3xl mx-auto p-3 safe-bottom space-y-3">{children}</main>
     </div>
   );
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`bg-white rounded-2xl shadow-sm p-4 ${className}`}>{children}</div>;
+  return <div className={`bg-white rounded-2xl shadow-sm p-3 ${className}`}>{children}</div>;
 }
 
 type Tone = 'red' | 'orange' | 'green' | 'blue' | 'teal';
@@ -118,7 +118,7 @@ export function CheckRow({
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`w-full text-left min-h-16 rounded-2xl border-2 p-3 flex items-center gap-4 transition disabled:opacity-40 ${
+      className={`w-full text-left min-h-14 rounded-2xl border-2 p-3 flex items-center gap-4 transition disabled:opacity-40 ${
         checked ? 'border-ok bg-ok/10' : 'border-gray-300 bg-white'
       }`}
     >
@@ -143,7 +143,7 @@ export function YesNo({ value, onChange, yes = 'Ja', no = 'Nein' }: { value: boo
         type="button"
         aria-pressed={value === true}
         onClick={() => onChange(true)}
-        className={`min-h-20 rounded-2xl border-2 text-xl font-bold flex items-center justify-center gap-2 ${value === true ? 'bg-ok border-ok text-white' : 'bg-white border-gray-300 text-gray-800'}`}
+        className={`min-h-16 rounded-2xl border-2 text-lg font-bold flex items-center justify-center gap-2 ${value === true ? 'bg-ok border-ok text-white' : 'bg-white border-gray-300 text-gray-800'}`}
       >
         <Check size={28} /> {yes}
       </button>
@@ -151,7 +151,7 @@ export function YesNo({ value, onChange, yes = 'Ja', no = 'Nein' }: { value: boo
         type="button"
         aria-pressed={value === false}
         onClick={() => onChange(false)}
-        className={`min-h-20 rounded-2xl border-2 text-xl font-bold flex items-center justify-center gap-2 ${value === false ? 'bg-warn border-warn text-white' : 'bg-white border-gray-300 text-gray-800'}`}
+        className={`min-h-16 rounded-2xl border-2 text-lg font-bold flex items-center justify-center gap-2 ${value === false ? 'bg-warn border-warn text-white' : 'bg-white border-gray-300 text-gray-800'}`}
       >
         <X size={28} /> {no}
       </button>
@@ -187,7 +187,7 @@ export function BarInput({
           value={value}
           onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))}
           placeholder="0,0"
-          className={`w-full h-20 rounded-2xl border-4 text-4xl font-bold text-center pr-16 outline-none focus:ring-4 focus:ring-brand/30 ${color}`}
+          className={`w-full h-20 rounded-2xl border-4 text-3xl font-bold text-center pr-16 outline-none focus:ring-4 focus:ring-brand/30 ${color}`}
         />
         <span className="absolute right-5 top-1/2 -translate-y-1/2 text-2xl text-gray-500 font-semibold">bar</span>
       </div>

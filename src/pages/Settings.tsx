@@ -64,7 +64,7 @@ export default function SettingsPage() {
       </Card>
 
       {msg && <Alert tone={msg.tone} title={msg.text} />}
-      <Button variant="ok" className="w-full min-h-16 text-xl sticky bottom-4" onClick={save}>
+      <Button variant="ok" className="w-full min-h-14 text-lg sticky bottom-4" onClick={save}>
         <Save size={24} /> Einstellungen speichern
       </Button>
     </Page>

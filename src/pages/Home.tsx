@@ -30,20 +30,20 @@ function useLastChecks() {
 function Tile({ title, icon, last, interval, to, color }: { title: string; icon: ReactNode; last: AnyCheck | undefined; interval: number; to: string; color: string }) {
   const due = dueInfo(last?.datum, interval);
   return (
-    <button onClick={() => navigate(to)} className={`relative w-full text-left rounded-3xl p-5 text-white shadow-md active:scale-[0.99] transition ${color}`}>
+    <button onClick={() => navigate(to)} className={`relative w-full text-left rounded-2xl p-3 text-white shadow-md active:scale-[0.99] transition ${color}`}>
       {due.overdue && (
         <span className="absolute -top-2 -right-2 bg-attn text-white text-sm font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1 border-2 border-white">
           <AlertTriangle size={16} /> Fällig!
         </span>
       )}
-      <div className="flex items-center gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">{icon}</div>
+      <div className="flex items-center gap-3">
+        <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center shrink-0">{icon}</div>
         <div className="flex-1">
-          <div className="text-2xl font-bold leading-tight">{title}</div>
+          <div className="text-xl font-bold leading-tight">{title}</div>
         </div>
         <ChevronRight size={32} />
       </div>
-      <div className="mt-4 bg-white rounded-2xl p-3 text-gray-900 space-y-1 text-base">
+      <div className="mt-3 bg-white rounded-xl p-2.5 text-gray-900 space-y-1 text-base">
         <div className="flex items-center justify-between gap-2">
           <span className="text-gray-600">Letzte:</span>
           {last ? (
@@ -71,7 +71,7 @@ function AnlageChip({ a, active, overdue, onClick }: { a: Anlage; active: boolea
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`relative min-h-18 rounded-2xl border-2 px-4 py-2 text-left transition ${
+      className={`relative min-h-14 rounded-xl border-2 px-3 py-1.5 text-left transition ${
         active ? 'bg-brand border-brand text-white shadow-md' : 'bg-white border-gray-300 text-gray-900'
       }`}
     >
@@ -84,7 +84,7 @@ function AnlageChip({ a, active, overdue, onClick }: { a: Anlage; active: boolea
 
 function MenuItem({ icon, label, to }: { icon: ReactNode; label: string; to: string }) {
   return (
-    <button onClick={() => navigate(to)} className="bg-white rounded-2xl shadow-sm min-h-24 p-3 flex flex-col items-center justify-center gap-2 text-brand font-semibold active:bg-brand/10">
+    <button onClick={() => navigate(to)} className="bg-white rounded-xl shadow-sm min-h-16 p-2 flex flex-col items-center justify-center gap-1 text-brand font-semibold active:bg-brand/10">
       {icon}
       <span>{label}</span>
     </button>
@@ -104,7 +104,7 @@ export default function Home() {
   return (
     <div className="min-h-screen">
       <header className="bg-brand text-white safe-top">
-        <div className="max-w-2xl mx-auto px-4 py-5 flex items-center gap-3">
+        <div className="max-w-3xl mx-auto px-3 py-3 flex items-center gap-3">
           <ShieldCheck size={40} />
           <div>
             <div className="text-2xl font-black leading-tight">Sprinklerwart</div>
@@ -112,7 +112,7 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <main className="max-w-2xl mx-auto p-4 space-y-5 safe-bottom">
+      <main className="max-w-3xl mx-auto p-3 space-y-3 safe-bottom">
         {draft && typeof localStorage !== 'undefined' && localStorage.getItem(MONTHLY_DRAFT_KEY) && (
           <button onClick={() => navigate('/monat')} className="w-full rounded-2xl bg-attn text-white p-4 font-bold text-lg flex items-center gap-3 animate-alarm text-left">
             <AlertTriangle size={28} className="shrink-0" /> Monatliche Kontrolle läuft noch{draftAnlage ? ` – ${anlageLabel(draftAnlage)}` : ''}. Fortsetzen
@@ -124,7 +124,7 @@ export default function Home() {
             <h2 className="font-bold text-gray-700 flex items-center gap-2">
               <Building2 size={20} /> Anlage wählen
             </h2>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {anlagen.map((a) => (
                 <AnlageChip key={a.id} a={a} active={a.id === anlage?.id} overdue={isOverdue(a)} onClick={() => selectAnlage(a.id!)} />
               ))}
@@ -138,12 +138,12 @@ export default function Home() {
         )}
 
         {anlage && (
-          <>
+          <div className="grid sm:grid-cols-2 gap-3">
             <Tile title="Wöchentliche Kontrolle" icon={<CalendarCheck size={36} />} last={last?.get(`${anlage.id}-weekly`)} interval={WEEK} to="/woche" color="bg-brand" />
             <Tile title="Monatliche Funktionskontrolle" icon={<CalendarClock size={36} />} last={last?.get(`${anlage.id}-monthly`)} interval={MONTH} to="/monat" color="bg-[#163A5B]" />
-          </>
+          </div>
         )}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <MenuItem icon={<History size={30} />} label="Verlauf" to="/verlauf" />
           <MenuItem icon={<Warehouse size={30} />} label="Lager-Check" to="/lager" />
           <MenuItem icon={<BookOpen size={30} />} label="Regeln" to="/regeln" />

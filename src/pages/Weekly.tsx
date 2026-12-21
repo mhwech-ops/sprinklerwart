@@ -107,14 +107,14 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
       {step <= 5 && <StepHeader step={idx + 1} total={steps.length} title={TITLES[step - 1]} />}
 
       {step === 1 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <BarInput label="Manometer VOR Alarmventil (Ruhedruck)" value={vor} onChange={setVor} result={rVor} message={rangeMessage(rVor, a.sollVor)} autoFocus />
           {(rVor === 'low' || rVor === 'high') && <HelpHint text="Druck ausserhalb Sollbereich: nicht selbst nachregeln, notieren, Vorgesetzten und Fachfirma informieren." />}
         </Card>
       )}
 
       {step === 2 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <BarInput label="Manometer NACH Alarmventil (Hydrovar-Pumpe)" value={nach} onChange={setNach} result={rNach} message={rangeMessage(rNach, a.sollNach)} autoFocus />
           {order === false && (
             <Alert tone="red" title="Druck NACH ist nicht höher als Druck VOR!">
@@ -126,7 +126,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
       )}
 
       {step === 3 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <p className="text-lg font-semibold">Zeigen alle Stellungsanzeigen der Absperrorgane GRÜN?</p>
           <YesNo value={stellungOk} onChange={setStellungOk} />
           {stellungOk === false && (
@@ -139,7 +139,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
       )}
 
       {step === 4 && glykol && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <p className="text-lg font-semibold">Ist der Glykolstand im Vorratsbehälter in Ordnung?</p>
           <YesNo value={glykolOk} onChange={setGlykolOk} />
           {glykolOk === false && (
@@ -151,7 +151,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
       )}
 
       {step === 5 && (
-        <Card className="space-y-4">
+        <Card className="space-y-3">
           <TextArea label="Bemerkung (optional)" value={bemerkung} onChange={setBemerkung} />
           <TextInput label="Name" value={nameVal} onChange={setName} required />
           <SignaturePad value={sig} onChange={setSig} />
@@ -180,7 +180,7 @@ function WeeklyForm({ anlage: a }: { anlage: Anlage }) {
           ) : (
             <Alert tone="green" title="Gesamtstatus: OK">Alle Werte im Sollbereich.</Alert>
           )}
-          <Button variant="ok" className="w-full min-h-16 text-xl" onClick={save} disabled={saving}>
+          <Button variant="ok" className="w-full min-h-14 text-lg" onClick={save} disabled={saving}>
             <Save size={26} /> Kontrolle speichern
           </Button>
         </>

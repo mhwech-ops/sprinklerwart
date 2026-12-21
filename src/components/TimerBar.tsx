@@ -79,13 +79,13 @@ export function TimerBar({ timer, onRestart, feuerwehrTel }: { timer: TimerState
 
   return (
     <div className={`text-white shadow-lg ${STYLE[phase]}`} role="timer" aria-live="polite">
-      <div className="max-w-2xl mx-auto px-4 py-2 flex items-center gap-3">
+      <div className="max-w-3xl mx-auto px-4 py-2 flex items-center gap-3">
         <AlarmClock size={30} className="shrink-0" />
         <div className="flex-1 leading-tight">
           <div className="text-xs uppercase font-semibold opacity-90">
             {phase === 'stopped' ? 'Testmodus beendet' : 'Testmodus – Restzeit'}
           </div>
-          <div className="text-4xl font-black tabular-nums">{formatCountdown(rest)}</div>
+          <div className="text-3xl font-black tabular-nums">{formatCountdown(rest)}</div>
         </div>
         {running && (
           <button
@@ -98,7 +98,7 @@ export function TimerBar({ timer, onRestart, feuerwehrTel }: { timer: TimerState
         )}
       </div>
       {phase === 'expired' && (
-        <div className="max-w-2xl mx-auto px-4 pb-3 space-y-2">
+        <div className="max-w-3xl mx-auto px-4 pb-3 space-y-2">
           <div className="font-bold text-lg leading-snug">
             Zeit abgelaufen – Testmodus neu setzen oder sofort Feuerwehr informieren!
           </div>
@@ -110,7 +110,7 @@ export function TimerBar({ timer, onRestart, feuerwehrTel }: { timer: TimerState
         </div>
       )}
       {timer.restarts.length > 0 && phase !== 'expired' && (
-        <div className="max-w-2xl mx-auto px-4 pb-1 text-xs opacity-90">Neustarts: {timer.restarts.length}</div>
+        <div className="max-w-3xl mx-auto px-4 pb-1 text-xs opacity-90">Neustarts: {timer.restarts.length}</div>
       )}
     </div>
   );

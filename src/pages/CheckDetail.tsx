@@ -58,7 +58,7 @@ export default function CheckDetail({ id }: { id: number }) {
           <img src={c.unterschrift} alt="Unterschrift" className="max-h-32 border rounded-xl" />
         </Card>
       )}
-      <Button className="w-full min-h-16 text-xl" onClick={() => void downloadBlob(checkPdf(c, s).output('blob'), file, 'application/pdf')}>
+      <Button className="w-full min-h-14 text-lg" onClick={() => void downloadBlob(checkPdf(c, s).output('blob'), file, 'application/pdf')}>
         <FileText size={24} /> Kontrollblatt als PDF
       </Button>
       {!confirmDel ? (

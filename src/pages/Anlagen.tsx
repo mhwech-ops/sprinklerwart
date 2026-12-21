@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDown, ArrowUp, Building2, ChevronRight, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, Page, TextInput, YesNo } from '../components/ui';
 import { addAnlage, db, listAnlagen } from '../lib/db';
-import { DEFAULT_ANLAGE, anlageLabel, hasGlykol } from '../lib/defaults';
+import { DEFAULT_ANLAGE, anlageLabel, applyGlykol, hasGlykol } from '../lib/defaults';
 import { getSelectedAnlageId, selectAnlage } from '../lib/hooks';
 import { navigate } from '../lib/router';
 import { parseBar } from '../lib/validation';
@@ -53,7 +53,7 @@ export default function Anlagen() {
           </div>
         </Card>
       ))}
-      <Button className="w-full min-h-16 text-xl" onClick={async () => navigate(`/anlage/${await addAnlage()}`)}>
+      <Button className="w-full min-h-14 text-lg" onClick={async () => navigate(`/anlage/${await addAnlage()}`)}>
         <Plus size={26} /> Anlage hinzufügen
       </Button>
     </Page>
@@ -140,15 +140,15 @@ export function AnlageEdit({ id }: { id: number }) {
       <Card className="space-y-3">
         <h2 className="font-bold text-lg text-brand">Glykol-System (Frostschutz)</h2>
         <p className="text-lg">Hat diese Anlage einen Glykol-Bereich?</p>
-        <YesNo value={hasGlykol(f)} onChange={(v) => set({ glykol: v })} />
+        <YesNo value={hasGlykol(f)} onChange={(v) => { setF(applyGlykol(f, v)); setMsg(null); }} />
         <p className="text-gray-600">
           {hasGlykol(f)
-            ? 'Glykolstand (wöchentlich) und Glykol-Bestätigung (monatlich) werden abgefragt.'
-            : 'Glykol-Schritte werden bei dieser Anlage ausgeblendet.'}
+            ? 'Glykolstand (wöchentlich), Glykol-Bestätigung (monatlich) und Glykol-Schieber werden abgefragt.'
+            : 'Glykol-Schritte werden bei dieser Anlage ausgeblendet, der Glykol-Schieber wurde aus der Liste entfernt.'}
         </p>
       </Card>
 
-      <Card className="space-y-4">
+      <Card className="space-y-3">
         <h2 className="font-bold text-lg text-brand">Sollwerte & Toleranzen</h2>
         <Alert tone="blue">Massgebend sind die Sollwerte an der Anlage / im Kontrollbuch.</Alert>
         {SOLL.map(({ key, label }) => (
@@ -185,7 +185,7 @@ export function AnlageEdit({ id }: { id: number }) {
       </Card>
 
       {msg && <Alert tone={msg.tone} title={msg.text} />}
-      <Button variant="ok" className="w-full min-h-16 text-xl sticky bottom-4" onClick={save}>
+      <Button variant="ok" className="w-full min-h-14 text-lg sticky bottom-4" onClick={save}>
         <Save size={24} /> Anlage speichern
       </Button>
 

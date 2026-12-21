@@ -28,6 +28,16 @@ export function hasGlykol(a: { glykol?: boolean } | undefined | null): boolean {
   return a?.glykol !== false;
 }
 
+export const GLYKOL_SCHIEBER = 'Schieber Glykol-Bereich';
+const isGlykolSchieber = (x: string) => /glykol/i.test(x);
+
+/** Glykol ein/aus: Glykol-Schieber automatisch entfernen bzw. wieder ergaenzen. */
+export function applyGlykol<T extends { glykol?: boolean; schieber: string[] }>(a: T, glykol: boolean): T {
+  if (!glykol) return { ...a, glykol, schieber: a.schieber.filter((x) => !isGlykolSchieber(x)) };
+  const schieber = a.schieber.some(isGlykolSchieber) ? a.schieber : [...a.schieber, GLYKOL_SCHIEBER];
+  return { ...a, glykol, schieber };
+}
+
 export function anlageLabel(a: Pick<Anlage, 'name' | 'bereich'> | undefined | null): string {
   if (!a) return '';
   return a.bereich.trim() ? `${a.name} (${a.bereich.trim()})` : a.name;

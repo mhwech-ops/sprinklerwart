@@ -22,7 +22,7 @@ export function HelpHint({ text }: { text?: string }) {
 export function HelpOverlay({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center" onClick={onClose}>
-      <div className="bg-bg w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-4 space-y-3 safe-bottom" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-bg w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-4 space-y-3 safe-bottom" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between sticky top-0 bg-bg py-1">
           <h2 className="text-2xl font-bold text-brand">Wenn etwas nicht stimmt</h2>
           <button aria-label="Schliessen" onClick={onClose} className="w-12 h-12 rounded-xl flex items-center justify-center bg-white shadow">

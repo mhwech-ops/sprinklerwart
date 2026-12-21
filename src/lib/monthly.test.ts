@@ -117,3 +117,15 @@ describe('Anlage ohne Glykol-System', () => {
     expect(monthlySteps(13, false)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13]);
   });
 });
+
+import { applyGlykol } from './defaults';
+describe('Glykol-Schieber automatisch', () => {
+  it('entfernt Glykol-Schieber bei Nein und ergaenzt bei Ja', () => {
+    const off = applyGlykol({ ...DEFAULT_ANLAGE }, false);
+    expect(off.glykol).toBe(false);
+    expect(off.schieber).toEqual(['Hauptabsperrschieber', 'Schieber Alarmventil']);
+    const on = applyGlykol(off, true);
+    expect(on.schieber).toEqual(['Hauptabsperrschieber', 'Schieber Alarmventil', 'Schieber Glykol-Bereich']);
+    expect(applyGlykol(on, true).schieber).toHaveLength(3);
+  });
+});

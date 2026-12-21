@@ -87,8 +87,8 @@ function LagerForm({ anlage: a }: { anlage: Anlage }) {
         <Card key={p.key} className="space-y-3">
           <div className="font-bold text-lg">{p.label}</div>
           <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => set(i, { ok: true })} className={`min-h-16 rounded-2xl border-2 font-bold text-lg ${p.ok === true ? 'bg-ok border-ok text-white' : 'bg-white border-gray-300'}`}>OK</button>
-            <button onClick={() => set(i, { ok: false })} className={`min-h-16 rounded-2xl border-2 font-bold text-lg ${p.ok === false ? 'bg-warn border-warn text-white' : 'bg-white border-gray-300'}`}>Mangel</button>
+            <button onClick={() => set(i, { ok: true })} className={`min-h-14 rounded-2xl border-2 font-bold text-lg ${p.ok === true ? 'bg-ok border-ok text-white' : 'bg-white border-gray-300'}`}>OK</button>
+            <button onClick={() => set(i, { ok: false })} className={`min-h-14 rounded-2xl border-2 font-bold text-lg ${p.ok === false ? 'bg-warn border-warn text-white' : 'bg-white border-gray-300'}`}>Mangel</button>
           </div>
           {p.ok === false && (
             <div className="space-y-3">
@@ -100,7 +100,7 @@ function LagerForm({ anlage: a }: { anlage: Anlage }) {
                   </button>
                 </div>
               ) : (
-                <label className="min-h-16 rounded-2xl bg-brand text-white font-semibold text-lg flex items-center justify-center gap-2 cursor-pointer">
+                <label className="min-h-14 rounded-2xl bg-brand text-white font-semibold text-lg flex items-center justify-center gap-2 cursor-pointer">
                   <Camera size={26} /> Foto aufnehmen
                   <input
                     type="file"
@@ -120,13 +120,13 @@ function LagerForm({ anlage: a }: { anlage: Anlage }) {
           )}
         </Card>
       ))}
-      <Card className="space-y-4">
+      <Card className="space-y-3">
         <TextArea label="Allgemeine Bemerkung (optional)" value={bemerkung} onChange={setBemerkung} />
         <TextInput label="Name" value={nameVal} onChange={setName} required />
         <SignaturePad value={sig} onChange={setSig} />
       </Card>
       {tried && <MissingList items={missing} />}
-      <Button variant="ok" className="w-full min-h-16 text-xl" onClick={save}>
+      <Button variant="ok" className="w-full min-h-14 text-lg" onClick={save}>
         <Save size={26} /> Lager-Check speichern
       </Button>
     </Page>
