@@ -1,0 +1,125 @@
+export interface Sollwert {
+  /** Anzeige-Text, z.B. "ca. 9,5 bar" */
+  label: string;
+  min: number;
+  max: number;
+}
+
+export interface Settings {
+  id: 'main';
+  objekt: string;
+  standort: string;
+  sprinklerwart: string;
+  stellvertretung: string;
+  telFeuerwehr: string;
+  telFachfirma: string;
+  telVorgesetzter: string;
+  sollVor: Sollwert;
+  sollNach: Sollwert;
+  sollAbstroem: Sollwert;
+  schieber: string[];
+  timerMinuten: number;
+}
+
+export type CheckKind = 'weekly' | 'monthly' | 'lager';
+export type CheckStatus = 'ok' | 'abweichung' | 'abgebrochen';
+
+export interface SollwertSnapshot {
+  sollVor: Sollwert;
+  sollNach: Sollwert;
+  sollAbstroem: Sollwert;
+}
+
+interface BaseCheck {
+  id?: number;
+  kind: CheckKind;
+  /** ISO-Zeitpunkt des Abschlusses */
+  datum: string;
+  name: string;
+  status: CheckStatus;
+  abweichungen: string[];
+  bemerkung: string;
+  unterschrift: string; // PNG data URL
+  objekt: string;
+}
+
+export interface WeeklyCheck extends BaseCheck {
+  kind: 'weekly';
+  druckVor: number | null;
+  druckNach: number | null;
+  stellungOk: boolean | null;
+  stellungBemerkung: string;
+  glykolOk: boolean | null;
+  sollwerte: SollwertSnapshot;
+}
+
+export interface SchieberCheck {
+  name: string;
+  bewegt: boolean;
+  stoerung: boolean;
+  offen: boolean;
+  quittiert: boolean;
+}
+
+export interface TimerState {
+  startedAt: number; // epoch ms (letzter Start)
+  durationMs: number;
+  firstStartedAt: number;
+  restarts: number[]; // epoch ms der Neustarts
+  stoppedAt: number | null;
+}
+
+export interface MonthlyData {
+  startedAt: number;
+  zeitWarnungBestaetigt: boolean;
+  feuerwehrInformiert: boolean;
+  feuerwehrInformiertAt: number | null;
+  timer: TimerState | null;
+  schieber: SchieberCheck[];
+  probealarmAusgeloest: boolean;
+  alarmAngezeigt: boolean | null;
+  alarmprobeventilGeschlossen: boolean;
+  abstroemDruck: string;
+  hahnGeschlossen: boolean;
+  rueckDruckVor: string;
+  rueckDruckNach: string;
+  schnueffelventil: boolean;
+  testmodusBeendet: boolean;
+  testmodusBeendetAt: number | null;
+  glykolBestaetigt: boolean;
+  feuerwehrZurueck: boolean;
+  feuerwehrZurueckAt: number | null;
+  endAnzeigenGruen: boolean;
+  endKeineMemory: boolean;
+  endSchieberOffen: boolean;
+  endVentileGeschlossen: boolean;
+  endDrueckeSoll: boolean;
+  abweichungGemeldet: boolean;
+  bemerkung: string;
+  name: string;
+  unterschrift: string;
+}
+
+export interface MonthlyCheck extends BaseCheck {
+  kind: 'monthly';
+  data: MonthlyData;
+  endeAt: number;
+  dauerMs: number;
+  sollwerte: SollwertSnapshot;
+}
+
+export interface LagerPunkt {
+  key: string;
+  label: string;
+  ok: boolean | null;
+  foto: string; // JPEG data URL
+  ort: string;
+  bemerkung: string;
+}
+
+export interface LagerCheck extends BaseCheck {
+  kind: 'lager';
+  punkte: LagerPunkt[];
+}
+
+export type AnyCheck = WeeklyCheck | MonthlyCheck | LagerCheck;

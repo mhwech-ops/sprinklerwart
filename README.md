@@ -1,1 +1,52 @@
-# sprinklerwart
+# Sprinklerwart – digitales Kontrollbuch
+
+Web-App (PWA) für die wöchentliche Kontrolle und die monatliche Funktionskontrolle einer Sprinkleranlage.
+Läuft komplett im Browser, auch ohne Internet. **Keine Daten verlassen das Gerät** (Speicher: IndexedDB).
+
+## Starten
+
+```bash
+npm install      # einmalig
+npm run dev      # Entwicklung: http://localhost:5173
+npm run build    # Produktions-Build in ./dist
+npm run preview  # Build lokal testen: http://localhost:4173
+npm test         # Unit-Tests (Vitest)
+```
+
+## Aufs Handy installieren
+
+Die App muss über **HTTPS** erreichbar sein (sonst kein Offline-Modus/keine Installation).
+Den Ordner `dist/` auf einen beliebigen statischen Webspace hochladen (z.B. Netlify Drop, GitHub Pages, eigener Webserver).
+
+- **Android (Chrome):** Seite öffnen → Menü ⋮ → *App installieren* / *Zum Startbildschirm hinzufügen*.
+- **iPhone (Safari):** Seite öffnen → Teilen-Symbol → *Zum Home-Bildschirm*.
+
+Nach dem ersten Öffnen funktioniert die App ohne Internet.
+
+> Zum Testen im lokalen WLAN: `npm run dev -- --host` und am Handy die angezeigte IP öffnen
+> (Installation/Offline geht dort nur eingeschränkt, da kein HTTPS).
+
+## Erste Schritte
+
+1. **Einstellungen** öffnen: Objekt, Sprinklerwart, Telefonnummern (Feuerwehr/Alarmzentrale, Fachfirma, Vorgesetzter), Schieberliste.
+2. Sollwerte prüfen – massgebend sind die Werte an der Anlage / im Kontrollbuch.
+3. Regelmässig im **Verlauf** eine **JSON-Sicherung** exportieren (Daten liegen nur auf diesem Gerät).
+
+## Funktionen
+
+- Startseite: letzte Kontrolle mit Status, nächste Fälligkeit, Badge «Fällig!» (wöchentlich > 7 Tage, monatlich > 31 Tage)
+- Wöchentliche Kontrolle: 5 Schritte, Sofortprüfung der Drücke, NACH > VOR, Glykol-Warnung, Unterschrift
+- Monatliche Funktionskontrolle: 13 Schritte A–C, Zeitpunkt-Warnung (Fr ab 12:00 / Wochenende),
+  Feuerwehr-Pflicht mit Uhrzeit, 10-Min.-Timer immer sichtbar (orange + Vibration ab 3 Min., rot + Ton ab 1 Min., Alarm bei 0),
+  Timer-Neustarts protokolliert, Abschluss nur wenn alle Pflichtpunkte erfüllt («Noch offen: …»).
+  Laufende Kontrolle wird zwischengespeichert (übersteht Neuladen). Abbruch wird protokolliert.
+- Lager-Check mit Foto, Ort, Bemerkung
+- Hilfe «Wenn etwas nicht stimmt» mit Anruf-Buttons, 7 goldene Regeln
+- Verlauf mit Filter, Detailansicht, Druckdiagramm mit Sollband
+- Export: Kontrollblatt-PDF, Monatsbericht-PDF, CSV (Excel), JSON-Backup + Wiederherstellen
+
+## Technik
+
+Vite · React · TypeScript · Tailwind CSS · Dexie (IndexedDB) · jsPDF · lucide-react · vite-plugin-pwa · Vitest
+
+Kernlogik (getestet): `src/lib/validation.ts` (Sollwerte), `src/lib/monthly.ts` (Pflichtschritte), `src/lib/weekly.ts`, `src/lib/timer.ts`.

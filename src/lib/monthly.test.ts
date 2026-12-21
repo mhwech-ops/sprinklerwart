@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from './defaults';
+import { canFinish, monthlyDeviations, newMonthlyData, openItems } from './monthly';
+import { startTimer } from './timer';
+import type { MonthlyData } from './types';
+
+const S = { ...DEFAULT_SETTINGS, schieber: ['S1', 'S2'], sprinklerwart: 'Tinu' };
+
+function complete(): MonthlyData {
+  const d = newMonthlyData(S, 0);
+  return {
+    ...d,
+    zeitWarnungBestaetigt: true,
+    feuerwehrInformiert: true,
+    feuerwehrInformiertAt: 1,
+    timer: startTimer(600000, 2),
+    schieber: d.schieber.map((s) => ({ ...s, bewegt: true, stoerung: true, offen: true, quittiert: true })),
+    probealarmAusgeloest: true,
+    alarmAngezeigt: true,
+    alarmprobeventilGeschlossen: true,
+    abstroemDruck: '9,3',
+    hahnGeschlossen: true,
+    rueckDruckVor: '9,5',
+    rueckDruckNach: '13',
+    schnueffelventil: true,
+    testmodusBeendet: true,
+    glykolBestaetigt: true,
+    feuerwehrZurueck: true,
+    endAnzeigenGruen: true,
+    endKeineMemory: true,
+    endSchieberOffen: true,
+    endVentileGeschlossen: true,
+    endDrueckeSoll: true,
+    unterschrift: 'data:image/png;base64,x',
+  };
+}
+
+describe('Monatliche Pflichtschritte', () => {
+  it('neue Kontrolle hat viele offene Punkte', () => {
+    const open = openItems(newMonthlyData(S, 0), S);
+    expect(open).toContain('Feuerwehr / Alarmzentrale informiert');
+    expect(open).toContain('Glykol-Bestätigung (kein Frischwasser eingespeist)');
+    expect(open).toContain('Unterschrift');
+    expect(canFinish(newMonthlyData(S, 0), S)).toBe(false);
+  });
+
+  it('vollständig ausgefüllt → Abschluss möglich', () => {
+    expect(openItems(complete(), S)).toEqual([]);
+    expect(canFinish(complete(), S)).toBe(true);
+  });
+
+  it('Name wird aus Einstellungen vorbelegt', () => {
+    expect(newMonthlyData(S, 0).name).toBe('Tinu');
+  });
+
+  it.each([
+    ['feuerwehrInformiert', 'Feuerwehr / Alarmzentrale informiert'],
+    ['glykolBestaetigt', 'Glykol-Bestätigung (kein Frischwasser eingespeist)'],
+    ['feuerwehrZurueck', 'Feuerwehr zurückgemeldet'],
+    ['testmodusBeendet', 'Memory quittiert, Testmodus beendet'],
+    ['schnueffelventil', 'Schnüffelventil bedient'],
+    ['hahnGeschlossen', '2-Zoll-Hahn wieder geschlossen'],
+    ['endAnzeigenGruen', 'Endkontrolle: alle Anzeigen GRÜN'],
+  ] as const)('fehlendes %s blockiert', (key, label) => {
+    const d = { ...complete(), [key]: false };
+    expect(openItems(d, S)).toEqual([label]);
+    expect(canFinish(d, S)).toBe(false);
+  });
+
+  it('ohne Timer kein Abschluss', () => {
+    expect(openItems({ ...complete(), timer: null }, S)).toEqual(['Testmodus gesetzt (Timer gestartet)']);
+  });
+
+  it('unvollständiger Schieber blockiert', () => {
+    const d = complete();
+    d.schieber[1] = { ...d.schieber[1], quittiert: false };
+    expect(openItems(d, S)).toEqual(['Schieber «S2» vollständig geprüft']);
+  });
+
+  it('fehlender Abströmdruck blockiert', () => {
+    expect(openItems({ ...complete(), abstroemDruck: '' }, S)).toEqual(['Abströmdruck eingegeben']);
+  });
+
+  it('Druck ausserhalb Soll: Meldung + Bemerkung statt Soll-Häkchen', () => {
+    const d = { ...complete(), rueckDruckVor: '8,0', endDrueckeSoll: false };
+    expect(monthlyDeviations(d, S)).toContain('Druck VOR Alarmventil ausserhalb Sollbereich');
+    expect(openItems(d, S)).toEqual([
+      'Abweichung an Vorgesetzten / Fachfirma gemeldet',
+      'Bemerkung zur Abweichung',
+    ]);
+    expect(openItems({ ...d, abweichungGemeldet: true, bemerkung: 'Fachfirma informiert' }, S)).toEqual([]);
+  });
+
+  it('NACH nicht höher als VOR ist eine Abweichung', () => {
+    const d = { ...complete(), rueckDruckVor: '9,8', rueckDruckNach: '9,6' };
+    expect(monthlyDeviations(d, S)).toContain('Druck NACH ist nicht höher als Druck VOR');
+  });
+});
