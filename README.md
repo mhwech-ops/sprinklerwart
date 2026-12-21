@@ -26,6 +26,12 @@ Nach dem ersten Öffnen funktioniert die App ohne Internet.
 > Zum Testen im lokalen WLAN: `npm run dev -- --host` und am Handy die angezeigte IP öffnen
 > (Installation/Offline geht dort nur eingeschränkt, da kein HTTPS).
 
+## Veröffentlichung (GitHub Pages)
+
+Bei jedem Push auf `main` testet und baut `.github/workflows/deploy.yml` die App und veröffentlicht sie auf GitHub Pages.
+Einmalig nötig: im Repository unter **Settings → Pages → Source** «GitHub Actions» wählen.
+Adresse danach: `https://mhwech-ops.github.io/sprinklerwart/`
+
 ## Erste Schritte
 
 1. **Einstellungen** öffnen: Objekt, Sprinklerwart, Telefonnummern (Feuerwehr/Alarmzentrale, Fachfirma, Vorgesetzter), Schieberliste.
