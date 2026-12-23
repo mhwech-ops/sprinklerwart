@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AlertTriangle, BookOpen, CalendarRange, ClipboardList, Building2, CalendarCheck, CalendarClock, ChevronRight, History, LifeBuoy, Settings, ShieldCheck, Warehouse } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarRange, ClipboardList, FileText, Building2, CalendarCheck, CalendarClock, ChevronRight, History, LifeBuoy, Settings, ShieldCheck, Warehouse } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { db } from '../lib/db';
 import { navigate } from '../lib/router';
@@ -8,6 +8,11 @@ import type { Anlage, AnyCheck } from '../lib/types';
 import { selectAnlage, useCurrentAnlage, useSettings } from '../lib/hooks';
 import { anlageLabel } from '../lib/defaults';
 import { StatusPill } from '../components/ui';
+import { useState } from 'react';
+import { kontrollbuchPdf } from '../lib/kontrollbuchPdf';
+import { downloadBlob } from '../lib/csv';
+import { monthKey, monthLabel } from '../lib/dates';
+import type { Settings as AppSettings } from '../lib/types';
 import { MONTHLY_DRAFT_KEY, loadDraft } from './Monthly';
 
 const WEEK = 7;
@@ -92,6 +97,55 @@ function MenuItem({ icon, label, to }: { icon: ReactNode; label: string; to: str
   );
 }
 
+/** Kontrollbuch-Seite (PDF) direkt von der Startseite: Monat + Anlage(n) waehlen */
+function KontrollbuchCard({ anlage, anlagen, settings }: { anlage: Anlage; anlagen: Anlage[]; settings: AppSettings }) {
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - i);
+    return monthKey(d);
+  });
+  const [month, setMonth] = useState(months[0]);
+  const [alle, setAlle] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const multi = anlagen.length > 1;
+
+  const create = async () => {
+    setBusy(true);
+    try {
+      const targets = (alle && multi ? anlagen : [anlage]).map((a) => ({ id: a.id!, name: anlageLabel(a) }));
+      const ids = new Set(targets.map((t) => t.id));
+      const list = (await db.checks.toArray()).filter((c) => monthKey(c.datum) === month && ids.has(c.anlageId!));
+      const suffix = alle && multi ? '' : `_${anlage.name.replace(/\s+/g, '-')}`;
+      await downloadBlob(kontrollbuchPdf(list, month, settings, targets).output('blob'), `Kontrollbuch_${month}${suffix}.pdf`, 'application/pdf');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="bg-white rounded-2xl shadow-sm p-3 space-y-2">
+      <h2 className="font-bold text-brand flex items-center gap-2">
+        <BookOpen size={20} /> Kontrollbuch-Seite (PDF)
+      </h2>
+      <div className="flex gap-2">
+        <select aria-label="Monat" value={month} onChange={(e) => setMonth(e.target.value)} className="flex-1 min-w-0 h-12 rounded-xl border-2 border-gray-300 px-2 bg-white">
+          {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+        </select>
+        {multi && (
+          <select aria-label="Anlagen" value={alle ? 'alle' : 'eine'} onChange={(e) => setAlle(e.target.value === 'alle')} className="flex-1 min-w-0 h-12 rounded-xl border-2 border-gray-300 px-2 bg-white">
+            <option value="eine">{anlage.name}</option>
+            <option value="alle">Alle Anlagen</option>
+          </select>
+        )}
+      </div>
+      <button onClick={() => void create()} disabled={busy} className="w-full min-h-12 rounded-xl bg-brand text-white font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+        <FileText size={22} /> {busy ? 'Wird erstellt …' : 'PDF erstellen'}
+      </button>
+    </section>
+  );
+}
+
 export default function Home() {
   const settings = useSettings();
   const { anlage, anlagen } = useCurrentAnlage();
@@ -145,6 +199,7 @@ export default function Home() {
             <Tile title="Jährliche Kontrolle" icon={<CalendarRange size={36} />} last={last?.get(`${anlage.id}-yearly`)} interval={YEAR} to="/jahr" color="bg-glycol" />
           </div>
         )}
+        {anlage && anlagen && <KontrollbuchCard anlage={anlage} anlagen={anlagen} settings={settings} />}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <MenuItem icon={<History size={30} />} label="Verlauf" to="/verlauf" />
           <MenuItem icon={<Warehouse size={30} />} label="Lager-Check" to="/lager" />
