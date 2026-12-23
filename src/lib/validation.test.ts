@@ -87,7 +87,7 @@ describe('Wöchentliche Kontrolle', () => {
     expect(weeklyStepMissing(3, { ...base, stellungOk: false, stellungBemerkung: 'S2 rot' })).toEqual([]);
   });
   it('Name und Unterschrift Pflicht', () => {
-    expect(weeklyStepMissing(5, { ...base, name: '', unterschrift: '' })).toEqual(['Name', 'Unterschrift']);
+    expect(weeklyStepMissing(6, { ...base, name: '', unterschrift: '' })).toEqual(['Name', 'Unterschrift']);
   });
 });
 
@@ -106,12 +106,27 @@ describe('Wöchentlich ohne Glykol-System', () => {
   const base: WeeklyInput = {
     druckVor: 9.5, druckNach: 13, stellungOk: true, stellungBemerkung: '', glykolOk: null, glykol: false, name: 'Tinu', unterschrift: 'data:x',
   };
-  it('Schritt 4 entfällt und ist nicht Pflicht', () => {
-    expect(weeklySteps(false)).toEqual([1, 2, 3, 5]);
-    expect(weeklyStepMissing(4, base)).toEqual([]);
+  it('Glykol-Schritt 5 entfällt und ist nicht Pflicht', () => {
+    expect(weeklySteps(false)).toEqual([1, 2, 3, 4, 6]);
+    expect(weeklyStepMissing(5, base)).toEqual([]);
     expect(weeklyDeviations(base, S)).toEqual([]);
   });
-  it('mit Glykol ist Schritt 4 Pflicht', () => {
-    expect(weeklyStepMissing(4, { ...base, glykol: true })).toEqual(['Glykolstand Ja/Nein']);
+  it('mit Glykol ist Schritt 5 Pflicht', () => {
+    expect(weeklyStepMissing(5, { ...base, glykol: true })).toEqual(['Glykolstand Ja/Nein']);
+  });
+});
+
+describe('Wasserstand Vorrats-/Zwischenbehälter (Kontrollbuch Pkt. 4)', () => {
+  const base: WeeklyInput = {
+    druckVor: 9.5, druckNach: 13, stellungOk: true, stellungBemerkung: '', glykolOk: true, name: 'Tinu', unterschrift: 'data:x',
+  };
+  it('ist Pflicht, n.i.O. ist Abweichung', () => {
+    expect(weeklyStepMissing(4, base)).toEqual(['Wasserstand Behälter i.O./n.i.O.']);
+    expect(weeklyStepMissing(4, { ...base, wasserstandOk: true })).toEqual([]);
+    expect(weeklyDeviations({ ...base, wasserstandOk: false }, S)).toEqual(['Wasserstand Vorrats-/Zwischenbehälter nicht in Ordnung']);
+  });
+  it('ohne Behälter entfällt Schritt 4', () => {
+    expect(weeklySteps(true, false)).toEqual([1, 2, 3, 5, 6]);
+    expect(weeklyStepMissing(4, { ...base, behaelter: false })).toEqual([]);
   });
 });

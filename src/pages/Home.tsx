@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AlertTriangle, BookOpen, Building2, CalendarCheck, CalendarClock, ChevronRight, History, LifeBuoy, Settings, ShieldCheck, Warehouse } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarRange, ClipboardList, Building2, CalendarCheck, CalendarClock, ChevronRight, History, LifeBuoy, Settings, ShieldCheck, Warehouse } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { db } from '../lib/db';
 import { navigate } from '../lib/router';
@@ -12,11 +12,12 @@ import { MONTHLY_DRAFT_KEY, loadDraft } from './Monthly';
 
 const WEEK = 7;
 const MONTH = 31;
+const YEAR = 366;
 
 /** Letzte Kontrolle je Anlage und Art */
 function useLastChecks() {
   return useLiveQuery(async () => {
-    const all = await db.checks.where('kind').anyOf('weekly', 'monthly').toArray();
+    const all = await db.checks.where('kind').anyOf('weekly', 'monthly', 'yearly').toArray();
     const map = new Map<string, AnyCheck>();
     for (const c of all) {
       const k = `${c.anlageId}-${c.kind}`;
@@ -141,11 +142,13 @@ export default function Home() {
           <div className="grid sm:grid-cols-2 gap-3">
             <Tile title="Wöchentliche Kontrolle" icon={<CalendarCheck size={36} />} last={last?.get(`${anlage.id}-weekly`)} interval={WEEK} to="/woche" color="bg-brand" />
             <Tile title="Monatliche Funktionskontrolle" icon={<CalendarClock size={36} />} last={last?.get(`${anlage.id}-monthly`)} interval={MONTH} to="/monat" color="bg-[#163A5B]" />
+            <Tile title="Jährliche Kontrolle" icon={<CalendarRange size={36} />} last={last?.get(`${anlage.id}-yearly`)} interval={YEAR} to="/jahr" color="bg-glycol" />
           </div>
         )}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <MenuItem icon={<History size={30} />} label="Verlauf" to="/verlauf" />
           <MenuItem icon={<Warehouse size={30} />} label="Lager-Check" to="/lager" />
+          <MenuItem icon={<ClipboardList size={30} />} label="Meldungen & Wartung" to="/meldungen" />
           <MenuItem icon={<BookOpen size={30} />} label="Regeln" to="/regeln" />
           <MenuItem icon={<LifeBuoy size={30} />} label="Wenn etwas nicht stimmt" to="/hilfe" />
           <MenuItem icon={<Settings size={30} />} label="Einstellungen" to="/einstellungen" />

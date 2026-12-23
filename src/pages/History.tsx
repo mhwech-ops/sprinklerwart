@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronRight, Download, FileJson, FileSpreadsheet, FileText, Upload } from 'lucide-react';
+import { ChevronRight, Download, FileJson, FileSpreadsheet, FileText, Upload, BookOpen } from 'lucide-react';
 import { Alert, Button, Card, Page, StatusPill } from '../components/ui';
 import { PressureChart, type Point } from '../components/PressureChart';
 import { db, exportBackup, importBackup, validateBackup } from '../lib/db';
@@ -9,6 +9,8 @@ import { anlageLabel } from '../lib/defaults';
 import { fmtDate, fmtTime, monthKey, monthLabel } from '../lib/dates';
 import { checksToCsv, downloadBlob, kindLabel } from '../lib/csv';
 import { monthReportPdf } from '../lib/pdf';
+import { kontrollbuchPdf } from '../lib/kontrollbuchPdf';
+import { entryTitle } from '../lib/kontrollbuch';
 import { parseBar } from '../lib/validation';
 import { navigate } from '../lib/router';
 import type { AnyCheck } from '../lib/types';
@@ -16,7 +18,7 @@ import type { AnyCheck } from '../lib/types';
 export default function History() {
   const s = useSettings();
   const checks = useLiveQuery(() => db.checks.orderBy('datum').reverse().toArray(), []) ?? [];
-  const [kind, setKind] = useState<'all' | 'weekly' | 'monthly' | 'lager'>('all');
+  const [kind, setKind] = useState<'all' | AnyCheck['kind']>('all');
   const [month, setMonth] = useState<string>('all');
   const { anlage: current, anlagen } = useCurrentAnlage();
   const [anlageF, setAnlageF] = useState<string>('all');
@@ -76,6 +78,9 @@ export default function History() {
               <option value="weekly">Wöchentlich</option>
               <option value="monthly">Monatlich</option>
               <option value="lager">Lager-Check</option>
+              <option value="yearly">Jährlich</option>
+              <option value="meldung">Meldungen</option>
+              <option value="wartung">Abnahme / Kontrolle / Wartung</option>
             </select>
           </label>
           <label className="space-y-1">
@@ -96,7 +101,7 @@ export default function History() {
           <button key={c.id} onClick={() => navigate(`/verlauf/${c.id}`)} className="w-full bg-white rounded-2xl shadow-sm p-4 flex items-center gap-3 text-left active:bg-brand/5">
             <span className={`w-3 self-stretch rounded-full ${c.status === 'ok' ? 'bg-ok' : 'bg-warn'}`} />
             <div className="flex-1 min-w-0">
-              <div className="font-bold">{kindLabel(c.kind)}</div>
+              <div className="font-bold">{entryTitle(c) ?? kindLabel(c.kind)}</div>
               {multi && c.anlageName && <div className="text-brand font-semibold text-base leading-tight">{c.anlageName}</div>}
               <div className="text-gray-600 text-base">{fmtDate(c.datum)}, {fmtTime(c.datum)} · {c.name}</div>
             </div>
@@ -120,6 +125,14 @@ export default function History() {
           void downloadBlob(monthReportPdf(list, reportMonth, s, label).output('blob'), `Monatsbericht_${reportMonth}${suffix}.pdf`, 'application/pdf');
         }}>
           <FileText size={22} /> Monatsbericht PDF ({monthLabel(reportMonth)}{multi ? `, ${filterAnlage ? filterAnlage.name : 'alle Anlagen'}` : ''})
+        </Button>
+        <Button variant="outline" className="w-full" onClick={() => {
+          const list = checks.filter((c) => monthKey(c.datum) === reportMonth);
+          const targets = (filterAnlage ? [filterAnlage] : anlagen ?? []).map((a) => ({ id: a.id!, name: anlageLabel(a) }));
+          const suffix = filterAnlage ? `_${filterAnlage.name.replace(/\s+/g, '-')}` : '';
+          void downloadBlob(kontrollbuchPdf(list, reportMonth, s, targets).output('blob'), `Kontrollbuch_${reportMonth}${suffix}.pdf`, 'application/pdf');
+        }}>
+          <BookOpen size={22} /> Kontrollbuch-Seite PDF ({monthLabel(reportMonth)}{multi ? `, ${filterAnlage ? filterAnlage.name : 'je Anlage 1 Seite'}` : ''})
         </Button>
         <Button variant="outline" className="w-full" onClick={() => void downloadBlob(checksToCsv([...checks].reverse()), `sprinklerwart_${stamp}.csv`, 'text/csv;charset=utf-8')}>
           <FileSpreadsheet size={22} /> Alle Daten als CSV

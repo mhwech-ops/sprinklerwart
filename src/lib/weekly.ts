@@ -9,6 +9,10 @@ export interface WeeklyInput {
   glykolOk: boolean | null;
   /** false = Anlage ohne Glykol-System, Schritt 4 entfaellt */
   glykol?: boolean;
+  /** Wasserstand Vorrats-/Zwischenbehaelter */
+  wasserstandOk?: boolean | null;
+  /** false = Anlage ohne Behaelter, Schritt 4 entfaellt */
+  behaelter?: boolean;
   name: string;
   unterschrift: string;
 }
@@ -21,6 +25,7 @@ export function weeklyDeviations(w: WeeklyInput, s: AnlageConfig): string[] {
   if (rn === 'low' || rn === 'high') out.push('Druck NACH Alarmventil ausserhalb Sollbereich');
   if (nachGreaterThanVor(w.druckVor, w.druckNach) === false) out.push('Druck NACH ist nicht höher als Druck VOR');
   if (w.stellungOk === false) out.push('Stellungsanzeige(n) nicht grün');
+  if (w.behaelter !== false && w.wasserstandOk === false) out.push('Wasserstand Vorrats-/Zwischenbehälter nicht in Ordnung');
   if (w.glykol !== false && w.glykolOk === false) out.push('Glykolstand nicht in Ordnung');
   return out;
 }
@@ -38,9 +43,12 @@ export function weeklyStepMissing(step: number, w: WeeklyInput): string[] {
       if (w.stellungOk === false && w.stellungBemerkung.trim() === '') return ['Bemerkung zur Stellungsanzeige'];
       return [];
     case 4:
+      if (w.behaelter === false) return [];
+      return w.wasserstandOk === null || w.wasserstandOk === undefined ? ['Wasserstand Behälter i.O./n.i.O.'] : [];
+    case 5:
       if (w.glykol === false) return [];
       return w.glykolOk === null ? ['Glykolstand Ja/Nein'] : [];
-    case 5: {
+    case 6: {
       const m: string[] = [];
       if (w.name.trim() === '') m.push('Name');
       if (!w.unterschrift) m.push('Unterschrift');
@@ -52,10 +60,13 @@ export function weeklyStepMissing(step: number, w: WeeklyInput): string[] {
 }
 
 export function weeklyAllMissing(w: WeeklyInput): string[] {
-  return [1, 2, 3, 4, 5].flatMap((s) => weeklyStepMissing(s, w));
+  return [1, 2, 3, 4, 5, 6].flatMap((s) => weeklyStepMissing(s, w));
 }
 
-/** Sichtbare Schritte der woechentlichen Kontrolle (ohne Glykol entfaellt Schritt 4) */
-export function weeklySteps(glykol: boolean): number[] {
-  return glykol ? [1, 2, 3, 4, 5] : [1, 2, 3, 5];
+/** Letzter Schritt (Abschluss & Unterschrift) */
+export const WEEKLY_LAST = 6;
+
+/** Sichtbare Schritte: 4 = Wasserstand Behaelter, 5 = Glykol, je nach Anlage */
+export function weeklySteps(glykol: boolean, behaelter = true): number[] {
+  return [1, 2, 3, 4, 5, 6].filter((n) => (n !== 4 || behaelter) && (n !== 5 || glykol));
 }

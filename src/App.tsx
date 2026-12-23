@@ -9,6 +9,8 @@ import Rules from './pages/Rules';
 import Help from './pages/Help';
 import SettingsPage from './pages/Settings';
 import CheckEdit from './pages/CheckEdit';
+import Yearly from './pages/Yearly';
+import Meldungen from './pages/Meldungen';
 import Anlagen, { AnlageEdit } from './pages/Anlagen';
 
 export default function App() {
@@ -28,6 +30,10 @@ export default function App() {
       return <History />;
     case '/lager':
       return <Lager />;
+    case '/jahr':
+      return <Yearly />;
+    case '/meldungen':
+      return <Meldungen />;
     case '/regeln':
       return <Rules />;
     case '/hilfe':

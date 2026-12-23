@@ -4,7 +4,8 @@ import { FileText, Pencil, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, Page, StatusPill } from '../components/ui';
 import { db } from '../lib/db';
 import { useSettings } from '../lib/hooks';
-import { fmtDateTime, fmtTime } from '../lib/dates';
+import { fmtDate, fmtDateTime, fmtTime } from '../lib/dates';
+import { MELDUNG_TYP, WARTUNG_ART, WARTUNG_DURCH, YEARLY_LABEL } from '../lib/kontrollbuch';
 import { downloadBlob, kindLabel } from '../lib/csv';
 import { checkPdf } from '../lib/pdf';
 import { formatBar, formatRange, parseBar } from '../lib/validation';
@@ -20,6 +21,7 @@ function Row({ l, v, ok }: { l: string; v: string; ok?: boolean | null }) {
     </div>
   );
 }
+const io = (b: boolean | null | undefined) => (b === null || b === undefined ? '–' : b ? 'in Ordnung' : 'nicht in Ordnung');
 const yn = (b: boolean | null) => (b === null ? '–' : b ? 'Ja' : 'Nein');
 
 export default function CheckDetail({ id }: { id: number }) {
@@ -94,6 +96,7 @@ function Details({ c, has }: { c: AnyCheck; has: (k: string) => boolean }) {
         <Row l={`Druck NACH (${formatRange(c.sollwerte.sollNach)})`} v={formatBar(c.druckNach)} ok={!has('NACH')} />
         <Row l="Stellungsanzeigen grün" v={yn(c.stellungOk)} ok={c.stellungOk} />
         {c.stellungBemerkung && <Row l="Bemerkung Stellung" v={c.stellungBemerkung} />}
+        {c.behaelter === false ? <Row l="Wasserstand Behälter" v="entfällt (kein Behälter)" /> : c.wasserstandOk !== undefined && <Row l="Wasserstand Vorrats-/Zwischenbehälter" v={io(c.wasserstandOk)} ok={c.wasserstandOk} />}
         {c.glykol === false ? <Row l="Glykolstand" v="entfällt (kein Glykol)" /> : <Row l="Glykolstand in Ordnung" v={yn(c.glykolOk)} ok={c.glykolOk} />}
       </>
     );
@@ -120,7 +123,28 @@ function Details({ c, has }: { c: AnyCheck; has: (k: string) => boolean }) {
         <Row l="Druck NACH (Rückstellung)" v={formatBar(parseBar(d.rueckDruckNach))} ok={!has('NACH')} />
         <Row l="Schnüffelventil bedient" v={yn(d.schnueffelventil)} ok={d.schnueffelventil} />
         {c.glykol === false ? <Row l="Glykol" v="entfällt (kein Glykol)" /> : <Row l="Kein Frischwasser ins Glykol" v={yn(d.glykolBestaetigt)} ok={d.glykolBestaetigt} />}
+        {d.lagernutzungOk !== undefined && <Row l="Lagernutzung, bauliche Gegebenheiten" v={io(d.lagernutzungOk)} ok={d.lagernutzungOk} />}
+        {d.lagerhoehenOk !== undefined && <Row l="Lagerhöhen / Mindestabstände" v={io(d.lagerhoehenOk)} ok={d.lagerhoehenOk} />}
         <Row l="Endkontrolle alles GRÜN" v={yn(d.endAnzeigenGruen && d.endKeineMemory && d.endSchieberOffen && d.endVentileGeschlossen)} ok={d.endAnzeigenGruen && d.endKeineMemory && d.endSchieberOffen && d.endVentileGeschlossen} />
+      </>
+    );
+  }
+  if (c.kind === 'yearly') return <Row l={YEARLY_LABEL} v={io(c.probealarmOk)} ok={c.probealarmOk} />;
+  if (c.kind === 'meldung') {
+    return (
+      <>
+        <Row l={MELDUNG_TYP[c.typ].label} v={MELDUNG_TYP[c.typ].formular} />
+        <Row l="Ereignis am" v={fmtDate(c.datum)} />
+        <Row l="Gemeldet am" v={fmtDate(c.gemeldetAm)} />
+      </>
+    );
+  }
+  if (c.kind === 'wartung') {
+    return (
+      <>
+        <Row l="Art" v={WARTUNG_ART[c.art]} />
+        <Row l="Durch" v={WARTUNG_DURCH[c.durch]} />
+        <Row l="Name" v={c.name} />
       </>
     );
   }

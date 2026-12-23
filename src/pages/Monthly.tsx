@@ -42,8 +42,9 @@ const TITLES = [
   'C9 · Memory quittieren, Testmodus beenden',
   'C10 · Glykol-Bestätigung',
   'C11 · Feuerwehr zurückmelden',
-  'C12 · Endkontrolle',
-  'C13 · Abschluss',
+  'C12 · Lager & bauliche Gegebenheiten',
+  'C13 · Endkontrolle',
+  'C14 · Abschluss',
 ];
 const TOTAL = TITLES.length;
 
@@ -114,7 +115,8 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
       9: (x) => x.startsWith('Memory'),
       10: (x) => x.startsWith('Glykol'),
       11: (x) => x.startsWith('Feuerwehr zurück'),
-      12: (x) => x.startsWith('Endkontrolle') || x.startsWith('Abweichung') || x.startsWith('Bemerkung'),
+      12: (x) => x.startsWith('Lager'),
+      13: (x) => x.startsWith('Endkontrolle') || x.startsWith('Abweichung') || x.startsWith('Bemerkung'),
     };
     return map[n] ? all.filter(map[n]) : [];
   };
@@ -214,7 +216,7 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
           <ol className="list-decimal pl-6 space-y-1">
             <li><b>A – Vorbereitung:</b> Zeitpunkt, Feuerwehr informieren, Testmodus (10-Min.-Timer)</li>
             <li><b>B – Prüfschritte:</b> Schieber, Probealarm, Abströmprüfung</li>
-            <li><b>C – Rückstellung:</b> Druck, Schnüffelventil, Memory, {glykol ? 'Glykol, ' : ''}Feuerwehr zurückmelden, Endkontrolle</li>
+            <li><b>C – Rückstellung:</b> Druck, Schnüffelventil, Memory, {glykol ? 'Glykol, ' : ''}Feuerwehr zurückmelden, Lager &amp; bauliche Gegebenheiten, Endkontrolle</li>
           </ol>
         </Card>
         <Button className="w-full min-h-14 text-lg" onClick={() => setDraft({ step: 1, data: newMonthlyData(a, s.sprinklerwart, Date.now()), anlageId: a.id })}>
@@ -417,8 +419,23 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
         </Card>
       )}
 
-      {/* ---------- C12 Endkontrolle ---------- */}
+      {/* ---------- C12 Lager / bauliche Gegebenheiten (Kontrollbuch Pkt. 6 + 7) ---------- */}
       {step === 12 && (
+        <Card className="space-y-4">
+          <p className="text-lg font-semibold">Lagernutzung, bauliche Gegebenheiten</p>
+          <p className="text-gray-600 -mt-3">Nutzung unverändert? Keine Umbauten, neuen Wände, Decken oder Einbauten, die den Sprinklerschutz behindern?</p>
+          <YesNo value={d.lagernutzungOk ?? null} onChange={(v) => update({ lagernutzungOk: v })} yes="in Ordnung" no="nicht in Ordnung" />
+          <p className="text-lg font-semibold pt-2">Zulässige Lagerhöhen und Mindestabstände Lagergut zu Sprinkler</p>
+          <p className="text-gray-600 -mt-3">Lagerhöhen eingehalten, genügend Abstand unter den Sprinklerköpfen?</p>
+          <YesNo value={d.lagerhoehenOk ?? null} onChange={(v) => update({ lagerhoehenOk: v })} yes="in Ordnung" no="nicht in Ordnung" />
+          {(d.lagernutzungOk === false || d.lagerhoehenOk === false) && (
+            <Alert tone="red" title="Mangel festgestellt">Bei der Endkontrolle als Abweichung melden und Bemerkung erfassen.</Alert>
+          )}
+        </Card>
+      )}
+
+      {/* ---------- C13 Endkontrolle ---------- */}
+      {step === 13 && (
         <Card className="space-y-3">
           <p className="font-semibold">Alles Pflicht:</p>
           <CheckRow checked={d.endAnzeigenGruen} onChange={(v) => update({ endAnzeigenGruen: v })} label="Alle Anzeigen GRÜN" required />
@@ -439,8 +456,8 @@ function MonthlyWizard({ settings: s, anlage: a }: { settings: Settings; anlage:
         </Card>
       )}
 
-      {/* ---------- C13 Abschluss ---------- */}
-      {step === 13 && (
+      {/* ---------- C14 Abschluss ---------- */}
+      {step === 14 && (
         <>
           <Card className="space-y-3">
             {devs.length === 0 && <TextArea label="Bemerkung (optional)" value={d.bemerkung} onChange={(v) => update({ bemerkung: v })} />}

@@ -10,6 +10,7 @@ import { kindLabel } from '../lib/csv';
 import { barText, changedFields, fromLocalInput, recompute, shiftMonthly, toLocalInput } from '../lib/edit';
 import { checkRange, parseBar, rangeMessage } from '../lib/validation';
 import { navigate } from '../lib/router';
+import { MELDUNG_TYP, WARTUNG_ART, WARTUNG_DURCH, YEARLY_LABEL } from '../lib/kontrollbuch';
 import type { AnyCheck, LagerCheck, MonthlyCheck, MonthlyData, WeeklyCheck } from '../lib/types';
 
 export default function CheckEdit({ id }: { id: number }) {
@@ -42,7 +43,7 @@ function EditForm({ orig }: { orig: AnyCheck }) {
   const save = async () => {
     const iso = fromLocalInput(datum);
     if (!iso) return setErr('Datum / Uhrzeit ungültig.');
-    if (new Date(iso).getTime() > Date.now() + 5 * 60000) return setErr('Datum liegt in der Zukunft.');
+    if (c.kind !== 'meldung' && c.kind !== 'wartung' && new Date(iso).getTime() > Date.now() + 5 * 60000) return setErr('Datum liegt in der Zukunft.');
     if (!c.name.trim()) return setErr('Bitte einen Namen eingeben.');
     let next: AnyCheck = { ...c, name: c.name.trim(), bemerkung: c.bemerkung.trim() };
     if (next.kind === 'weekly') {
@@ -90,6 +91,40 @@ function EditForm({ orig }: { orig: AnyCheck }) {
 
       {c.kind === 'weekly' && <WeeklyFields c={c} vor={wVor} nach={wNach} setVor={setWVor} setNach={setWNach} setW={setW} />}
       {c.kind === 'monthly' && <MonthlyFields c={c} setM={setM} />}
+      {c.kind === 'yearly' && (
+        <Card className="space-y-3">
+          <p className="font-semibold">{YEARLY_LABEL}</p>
+          <YesNo value={c.probealarmOk} onChange={(v) => set({ probealarmOk: v } as Partial<AnyCheck>)} yes="in Ordnung" no="nicht in Ordnung" />
+        </Card>
+      )}
+      {c.kind === 'meldung' && (
+        <Card className="space-y-3">
+          <label className="block space-y-1">
+            <span className="font-semibold">Meldung</span>
+            <select value={c.typ} onChange={(e) => set({ typ: e.target.value } as Partial<AnyCheck>)} className="w-full h-14 rounded-2xl border-2 border-gray-300 px-3 bg-white">
+              {Object.entries(MELDUNG_TYP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+          </label>
+          <p className="text-sm text-gray-600">«Datum und Uhrzeit» oben = Ereignis am.</p>
+          <TextInput label="Gemeldet am" type="date" value={toLocalInput(c.gemeldetAm).slice(0, 10)} onChange={(v) => { if (v) set({ gemeldetAm: new Date(`${v}T12:00`).toISOString() } as Partial<AnyCheck>); }} />
+        </Card>
+      )}
+      {c.kind === 'wartung' && (
+        <Card className="space-y-3">
+          <label className="block space-y-1">
+            <span className="font-semibold">Art</span>
+            <select value={c.art} onChange={(e) => set({ art: e.target.value } as Partial<AnyCheck>)} className="w-full h-14 rounded-2xl border-2 border-gray-300 px-3 bg-white">
+              {Object.entries(WARTUNG_ART).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="font-semibold">Durch</span>
+            <select value={c.durch} onChange={(e) => set({ durch: e.target.value } as Partial<AnyCheck>)} className="w-full h-14 rounded-2xl border-2 border-gray-300 px-3 bg-white">
+              {Object.entries(WARTUNG_DURCH).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+        </Card>
+      )}
       {c.kind === 'lager' && (
         <Card className="space-y-3">
           <h2 className="font-bold text-lg text-brand">Prüfpunkte</h2>
@@ -146,6 +181,12 @@ function WeeklyFields({ c, vor, nach, setVor, setNach, setW }: {
       <p className="font-semibold">Stellungsanzeigen alle grün?</p>
       <YesNo value={c.stellungOk} onChange={(v) => setW({ stellungOk: v })} />
       {c.stellungOk === false && <TextArea label="Bemerkung Stellungsanzeige" value={c.stellungBemerkung} onChange={(v) => setW({ stellungBemerkung: v })} />}
+      {c.behaelter !== false && c.wasserstandOk !== undefined && (
+        <>
+          <p className="font-semibold">Wasserstand Vorrats-/Zwischenbehälter in Ordnung?</p>
+          <YesNo value={c.wasserstandOk} onChange={(v) => setW({ wasserstandOk: v })} yes="in Ordnung" no="nicht in Ordnung" />
+        </>
+      )}
       {c.glykol !== false && (
         <>
           <p className="font-semibold">Glykolstand in Ordnung?</p>
@@ -183,6 +224,14 @@ function MonthlyFields({ c, setM }: { c: MonthlyCheck; setM: (p: Partial<Monthly
       <BarInput label="Druck NACH (Rückstellung)" value={d.rueckDruckNach} onChange={(v) => setM({ rueckDruckNach: v })} result={rN} message={rangeMessage(rN, s.sollNach)} />
       <CheckRow checked={d.schnueffelventil} onChange={(v) => setM({ schnueffelventil: v })} label="Schnüffelventil bedient" />
       {c.glykol !== false && <CheckRow checked={d.glykolBestaetigt} onChange={(v) => setM({ glykolBestaetigt: v })} label="Kein Frischwasser ins Glykol eingespeist" />}
+      {d.lagernutzungOk !== undefined && (
+        <>
+          <p className="font-semibold">Lagernutzung, bauliche Gegebenheiten</p>
+          <YesNo value={d.lagernutzungOk} onChange={(v) => setM({ lagernutzungOk: v })} yes="in Ordnung" no="nicht in Ordnung" />
+          <p className="font-semibold">Lagerhöhen / Mindestabstände Lagergut zu Sprinkler</p>
+          <YesNo value={d.lagerhoehenOk ?? null} onChange={(v) => setM({ lagerhoehenOk: v })} yes="in Ordnung" no="nicht in Ordnung" />
+        </>
+      )}
       <CheckRow
         checked={d.endAnzeigenGruen && d.endKeineMemory && d.endSchieberOffen && d.endVentileGeschlossen}
         onChange={(v) => setM({ endAnzeigenGruen: v, endKeineMemory: v, endSchieberOffen: v, endVentileGeschlossen: v })}

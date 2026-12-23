@@ -31,6 +31,8 @@ function complete(): MonthlyData {
     endSchieberOffen: true,
     endVentileGeschlossen: true,
     endDrueckeSoll: true,
+    lagernutzungOk: true,
+    lagerhoehenOk: true,
     unterschrift: 'data:image/png;base64,x',
   };
 }
@@ -127,5 +129,21 @@ describe('Glykol-Schieber automatisch', () => {
     const on = applyGlykol(off, true);
     expect(on.schieber).toEqual(['Hauptabsperrschieber', 'Schieber Alarmventil', 'Schieber Glykol-Bereich']);
     expect(applyGlykol(on, true).schieber).toHaveLength(3);
+  });
+});
+
+describe('Lager und bauliche Gegebenheiten (Kontrollbuch Pkt. 6 + 7)', () => {
+  it('neue Kontrolle: beide Punkte offen', () => {
+    const d = newMonthlyData(DEFAULT_ANLAGE, 'Tinu', 0);
+    const open = openItems(d, DEFAULT_ANLAGE);
+    expect(open).toContain('Lagernutzung / bauliche Gegebenheiten i.O./n.i.O.');
+    expect(open).toContain('Lagerhöhen / Mindestabstände i.O./n.i.O.');
+  });
+  it('n.i.O. ist Abweichung', () => {
+    const d = { ...newMonthlyData(DEFAULT_ANLAGE, 'Tinu', 0), lagernutzungOk: false, lagerhoehenOk: false };
+    expect(monthlyDeviations(d, DEFAULT_ANLAGE)).toEqual(expect.arrayContaining([
+      'Lagernutzung / bauliche Gegebenheiten nicht in Ordnung',
+      'Lagerhöhen / Mindestabstände Lagergut zu Sprinkler nicht in Ordnung',
+    ]));
   });
 });

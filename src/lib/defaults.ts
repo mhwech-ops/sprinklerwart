@@ -28,6 +28,11 @@ export function hasGlykol(a: { glykol?: boolean } | undefined | null): boolean {
   return a?.glykol !== false;
 }
 
+/** Vorrats- oder Zwischenbehaelter vorhanden? Fehlt der Wert (alte Daten), gilt: ja */
+export function hasBehaelter(a: { behaelter?: boolean } | undefined | null): boolean {
+  return a?.behaelter !== false;
+}
+
 export const GLYKOL_SCHIEBER = 'Schieber Glykol-Bereich';
 const isGlykolSchieber = (x: string) => /glykol/i.test(x);
 

@@ -2,6 +2,7 @@ import type { AnlageConfig, AnyCheck, MonthlyCheck } from './types';
 import { weeklyDeviations } from './weekly';
 import { monthlyDeviations } from './monthly';
 import { fmtNum } from './validation';
+import { otherDeviations } from './kontrollbuch';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -22,8 +23,8 @@ export function fromLocalInput(v: string): string | null {
 export const barText = (v: number | null) => (v === null || Number.isNaN(v) ? '' : fmtNum(v));
 
 function cfgOf(c: AnyCheck): AnlageConfig | null {
-  if (c.kind === 'lager') return null;
-  return { ...c.sollwerte, schieber: [], glykol: c.glykol };
+  if (c.kind !== 'weekly' && c.kind !== 'monthly') return null;
+  return { ...c.sollwerte, schieber: [], glykol: c.glykol, behaelter: c.kind === 'weekly' ? c.behaelter : undefined };
 }
 
 /** Status und Abweichungen nach einer Bearbeitung neu berechnen. "Abgebrochen" bleibt. */
@@ -33,8 +34,10 @@ export function recompute<T extends AnyCheck>(c: T): T {
     abw = weeklyDeviations(c, cfgOf(c)!);
   } else if (c.kind === 'monthly') {
     abw = monthlyDeviations(c.data, cfgOf(c)!);
-  } else {
+  } else if (c.kind === 'lager') {
     abw = c.punkte.filter((p) => p.ok === false).map((p) => `${p.label} – ${p.ort}`);
+  } else {
+    abw = otherDeviations(c);
   }
   const status = c.status === 'abgebrochen' ? 'abgebrochen' : abw.length ? 'abweichung' : 'ok';
   return { ...c, abweichungen: abw, status };
@@ -84,6 +87,7 @@ const FIELDS: Field[] = [
   ['Druck NACH', W((c) => c.druckNach)],
   ['Stellungsanzeigen', W((c) => [c.stellungOk, c.stellungBemerkung])],
   ['Glykolstand', W((c) => c.glykolOk)],
+  ['Wasserstand Behälter', W((c) => c.wasserstandOk)],
   ['Schieber', M((c) => c.data.schieber)],
   ['Probealarm', M((c) => [c.data.alarmAngezeigt, c.data.alarmprobeventilGeschlossen])],
   ['Abströmdruck', M((c) => c.data.abstroemDruck)],
@@ -92,8 +96,13 @@ const FIELDS: Field[] = [
   ['Druck NACH', M((c) => c.data.rueckDruckNach)],
   ['Schnüffelventil', M((c) => c.data.schnueffelventil)],
   ['Glykol', M((c) => c.data.glykolBestaetigt)],
+  ['Lagernutzung', M((c) => c.data.lagernutzungOk)],
+  ['Lagerhöhen / Abstände', M((c) => c.data.lagerhoehenOk)],
   ['Endkontrolle', M((c) => [c.data.endAnzeigenGruen, c.data.endKeineMemory, c.data.endSchieberOffen, c.data.endVentileGeschlossen])],
   ['Lager-Punkte', L((c) => c.punkte.map((p) => [p.ok, p.ort, p.bemerkung, p.foto]))],
+  ['Probealarm Feuermeldestelle', (c) => (c.kind === 'yearly' ? c.probealarmOk : null)],
+  ['Meldung', (c) => (c.kind === 'meldung' ? [c.typ, c.gemeldetAm] : null)],
+  ['Art / Durch', (c) => (c.kind === 'wartung' ? [c.art, c.durch] : null)],
 ];
 
 /** Liste der geaenderten Felder (Klartext, ohne Doppelte) */

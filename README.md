@@ -76,6 +76,12 @@ Adresse danach: `https://mhwech-ops.github.io/sprinklerwart/`
   Timer-Neustarts protokolliert, Abschluss nur wenn alle Pflichtpunkte erfüllt («Noch offen: …»).
   Laufende Kontrolle wird zwischengespeichert (übersteht Neuladen). Abbruch wird protokolliert.
 - Lager-Check mit Foto, Ort, Bemerkung
+- Kontrollbuch-Vorlage «Kontrollen durch den Sprinklerwart» abgedeckt:
+  - wöchentlich Pkt. 1–4 inkl. Wasserstand Vorrats-/Zwischenbehälter (pro Anlage ausblendbar)
+  - monatlich Pkt. 1, 2, 5, 6, 7 (Lagernutzung/bauliche Gegebenheiten, Lagerhöhen/Abstände)
+  - jährliche Kontrolle: Probealarm zur öffentlichen Feuermeldestelle
+  - Meldungen (Ausserbetriebsetzung, Inbetriebsetzung, Auslösung) und Abnahme/Kontrollen/Wartung
+  - Kontrollbuch-Seite als PDF (Monat, je Anlage eine A4-Seite im Layout der Vorlage)
 - Hilfe «Wenn etwas nicht stimmt» mit Anruf-Buttons, 7 goldene Regeln
 - Verlauf mit Filter, Detailansicht, Druckdiagramm mit Sollband
 - Export: Kontrollblatt-PDF, Monatsbericht-PDF, CSV (Excel), JSON-Backup + Wiederherstellen

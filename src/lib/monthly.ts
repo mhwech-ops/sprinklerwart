@@ -32,6 +32,8 @@ export function newMonthlyData(anlage: AnlageConfig, name: string, now: number):
     endSchieberOffen: false,
     endVentileGeschlossen: false,
     endDrueckeSoll: false,
+    lagernutzungOk: null,
+    lagerhoehenOk: null,
     abweichungGemeldet: false,
     bemerkung: '',
     name,
@@ -57,6 +59,8 @@ export function monthlyDeviations(d: MonthlyData, settings: AnlageConfig): strin
   if (rNach === 'low' || rNach === 'high') out.push('Druck NACH Alarmventil ausserhalb Sollbereich');
   if (nachGreaterThanVor(vor, nach) === false) out.push('Druck NACH ist nicht höher als Druck VOR');
   if (d.alarmAngezeigt === false) out.push('Probealarm: Alarm nicht angezeigt / Glocke nicht gehört');
+  if (d.lagernutzungOk === false) out.push('Lagernutzung / bauliche Gegebenheiten nicht in Ordnung');
+  if (d.lagerhoehenOk === false) out.push('Lagerhöhen / Mindestabstände Lagergut zu Sprinkler nicht in Ordnung');
   return out;
 }
 
@@ -88,6 +92,8 @@ export function openItems(d: MonthlyData, settings: AnlageConfig): string[] {
   if (!d.testmodusBeendet) open.push('Memory quittiert, Testmodus beendet');
   if (hasGlykol(settings) && !d.glykolBestaetigt) open.push('Glykol-Bestätigung (kein Frischwasser eingespeist)');
   if (!d.feuerwehrZurueck) open.push('Feuerwehr zurückgemeldet');
+  if (d.lagernutzungOk == null) open.push('Lagernutzung / bauliche Gegebenheiten i.O./n.i.O.');
+  if (d.lagerhoehenOk == null) open.push('Lagerhöhen / Mindestabstände i.O./n.i.O.');
 
   if (!d.endAnzeigenGruen) open.push('Endkontrolle: alle Anzeigen GRÜN');
   if (!d.endKeineMemory) open.push('Endkontrolle: keine offenen Memory-Meldungen');

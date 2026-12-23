@@ -13,6 +13,8 @@ export interface AnlageConfig {
   schieber: string[];
   /** Hat die Anlage ein Glykol-System (Frostschutz)? Fehlt der Wert (alte Daten), gilt: ja */
   glykol?: boolean;
+  /** Hat die Anlage einen Vorrats- oder Zwischenbehaelter (Wasserstand)? Fehlt der Wert, gilt: ja */
+  behaelter?: boolean;
 }
 
 export interface Anlage extends AnlageConfig {
@@ -36,7 +38,7 @@ export interface Settings {
   timerMinuten: number;
 }
 
-export type CheckKind = 'weekly' | 'monthly' | 'lager';
+export type CheckKind = 'weekly' | 'monthly' | 'lager' | 'yearly' | 'meldung' | 'wartung';
 export type CheckStatus = 'ok' | 'abweichung' | 'abgebrochen';
 
 export interface SollwertSnapshot {
@@ -81,6 +83,10 @@ export interface WeeklyCheck extends BaseCheck {
   stellungOk: boolean | null;
   stellungBemerkung: string;
   glykolOk: boolean | null;
+  /** Wasserstand Vorrats-/Zwischenbehaelter i.O. (fehlt bei alten Daten) */
+  wasserstandOk?: boolean | null;
+  /** Anlage hatte einen Behaelter (fehlt = ja) */
+  behaelter?: boolean;
   sollwerte: SollwertSnapshot;
 }
 
@@ -125,6 +131,10 @@ export interface MonthlyData {
   endSchieberOffen: boolean;
   endVentileGeschlossen: boolean;
   endDrueckeSoll: boolean;
+  /** Pkt. 6 Kontrollbuch: Lagernutzung, bauliche Gegebenheiten i.O. */
+  lagernutzungOk?: boolean | null;
+  /** Pkt. 7 Kontrollbuch: zulaessige Lagerhoehen und Mindestabstaende Lagergut zu Sprinkler i.O. */
+  lagerhoehenOk?: boolean | null;
   abweichungGemeldet: boolean;
   bemerkung: string;
   name: string;
@@ -153,4 +163,28 @@ export interface LagerCheck extends BaseCheck {
   punkte: LagerPunkt[];
 }
 
-export type AnyCheck = WeeklyCheck | MonthlyCheck | LagerCheck;
+/** Jaehrliche Kontrolle: Probealarm zur oeffentlichen Feuermeldestelle */
+export interface YearlyCheck extends BaseCheck {
+  kind: 'yearly';
+  probealarmOk: boolean | null;
+}
+
+export type MeldungTyp = 'ausserbetrieb' | 'inbetrieb' | 'ausloesung';
+/** Meldung (datum = Ereignis am) */
+export interface MeldungCheck extends BaseCheck {
+  kind: 'meldung';
+  typ: MeldungTyp;
+  /** ISO-Datum, an dem gemeldet wurde */
+  gemeldetAm: string;
+}
+
+export type WartungArt = 'abnahme' | 'kontrolle' | 'wartung';
+export type WartungDurch = 'insp' | 'firma' | 'andere';
+/** Abnahme / Kontrolle / Wartung durch Dritte (name = Name der Person / Firma) */
+export interface WartungCheck extends BaseCheck {
+  kind: 'wartung';
+  art: WartungArt;
+  durch: WartungDurch;
+}
+
+export type AnyCheck = WeeklyCheck | MonthlyCheck | LagerCheck | YearlyCheck | MeldungCheck | WartungCheck;

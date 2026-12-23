@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
-import type { AnyCheck, LagerCheck, MonthlyCheck, Settings, WeeklyCheck } from './types';
+import type { AnyCheck, LagerCheck, MeldungCheck, MonthlyCheck, Settings, WartungCheck, WeeklyCheck, YearlyCheck } from './types';
+import { MELDUNG_TYP, WARTUNG_ART, WARTUNG_DURCH, YEARLY_LABEL } from './kontrollbuch';
 import { fmtDate, fmtDateTime, fmtTime, monthLabel } from './dates';
 import { formatBar, formatRange, parseBar } from './validation';
 import { formatDuration } from './timer';
@@ -156,6 +157,8 @@ function weekly(w: Writer, c: WeeklyCheck) {
   w.h2('Sichtkontrolle');
   w.check('Stellungsanzeigen Absperrorgane alle grün', c.stellungOk);
   if (c.stellungBemerkung) w.row('Bemerkung Stellungsanzeige', c.stellungBemerkung);
+  if (c.behaelter === false) w.row('Wasserstand Behälter', 'entfällt (kein Behälter)');
+  else if (c.wasserstandOk !== undefined) w.check('Wasserstand Vorrats-/Zwischenbehälter in Ordnung', c.wasserstandOk);
   if (c.glykol === false) w.row('Glykolstand', 'entfällt (kein Glykol-System)');
   else w.check('Glykolstand Vorratsbehälter in Ordnung', c.glykolOk);
   if (c.bemerkung) {
@@ -203,6 +206,12 @@ function monthly(w: Writer, c: MonthlyCheck) {
   else w.check('Kein Frischwasser ins Glykol-System eingespeist', d.glykolBestaetigt);
   w.check('Feuerwehr zurückgemeldet', d.feuerwehrZurueck);
 
+  if (d.lagernutzungOk !== undefined || d.lagerhoehenOk !== undefined) {
+    w.h2('Lager und bauliche Gegebenheiten');
+    w.check('Lagernutzung, bauliche Gegebenheiten in Ordnung', d.lagernutzungOk ?? null);
+    w.check('Zulässige Lagerhöhen und Mindestabstände Lagergut zu Sprinkler in Ordnung', d.lagerhoehenOk ?? null);
+  }
+
   w.h2('Endkontrolle');
   w.check('Alle Anzeigen GRÜN', d.endAnzeigenGruen);
   w.check('Keine offenen Memory-Meldungen', d.endKeineMemory);
@@ -233,6 +242,27 @@ function lager(w: Writer, c: LagerCheck) {
   }
 }
 
+function other(w: Writer, c: YearlyCheck | MeldungCheck | WartungCheck) {
+  if (c.kind === 'yearly') {
+    w.h2('Jährliche Kontrolle');
+    w.check(`${YEARLY_LABEL} in Ordnung`, c.probealarmOk);
+  } else if (c.kind === 'meldung') {
+    w.h2('Meldung');
+    w.row('Ereignis', `${MELDUNG_TYP[c.typ].label} – ${MELDUNG_TYP[c.typ].formular}`);
+    w.row('Ereignis am', fmtDate(c.datum));
+    w.row('Gemeldet am', fmtDate(c.gemeldetAm));
+  } else {
+    w.h2('Abnahme / Kontrolle / Wartung');
+    w.row('Art', WARTUNG_ART[c.art]);
+    w.row('Durch', WARTUNG_DURCH[c.durch]);
+    w.row('Name', c.name);
+  }
+  if (c.bemerkung) {
+    w.h2('Bemerkung');
+    w.para(c.bemerkung);
+  }
+}
+
 export function checkPdf(c: AnyCheck, settings: Settings): jsPDF {
   const w = new Writer();
   w.header(`Kontrollblatt – ${kindLabel(c.kind)}`, settings, c.anlageName);
@@ -245,7 +275,8 @@ export function checkPdf(c: AnyCheck, settings: Settings): jsPDF {
   w.status(c.status, c.abweichungen);
   if (c.kind === 'weekly') weekly(w, c);
   else if (c.kind === 'monthly') monthly(w, c);
-  else lager(w, c);
+  else if (c.kind === 'lager') lager(w, c);
+  else other(w, c);
   if (c.aenderungen?.length) {
     w.h2('Nachträgliche Änderungen');
     for (const x of c.aenderungen) w.row(fmtDateTime(x.at), x.felder.join(', '));
@@ -294,8 +325,8 @@ export function monthReportPdf(checks: AnyCheck[], key: string, settings: Settin
       multi
         ? kindLabel(c.kind).replace('Wöchentliche Kontrolle', 'Wöchentlich').replace('Monatliche Funktionskontrolle', 'Monatlich')
         : kindLabel(c.kind).replace('Funktionskontrolle', 'Funktionskontr.'),
-      c.kind === 'lager' ? '' : formatBar(vor),
-      c.kind === 'lager' ? '' : formatBar(nach),
+      vor === null ? '' : formatBar(vor),
+      nach === null ? '' : formatBar(nach),
     ];
     cells.forEach((t, i) => d.text(t, cols[i], w.y));
     d.setTextColor(...(c.status === 'ok' ? GREEN : RED));
