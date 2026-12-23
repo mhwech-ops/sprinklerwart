@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowDown, ArrowUp, Camera, Check, MapPin, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, MapPin, Trash2, X } from 'lucide-react';
 import { Alert, Button, Card, Page, TextInput } from '../components/ui';
 import { FotoMarker } from '../components/AnlageFotos';
+import { PhotoPicker } from '../components/PhotoPicker';
 import { db } from '../lib/db';
 import { anlageLabel } from '../lib/defaults';
 import { compressImage } from '../lib/image';
@@ -47,14 +48,23 @@ export default function AnlageFotosEdit({ id }: { id: number }) {
   const store = (next: AnlageFoto[]) => db.anlagen.update(id, { fotos: next });
   const update = (fid: string, patch: Partial<AnlageFoto>) => store(fotos.map((f) => (f.id === fid ? { ...f, ...patch } : f)));
 
-  const add = async (file: File) => {
+  const add = async (files: File[]) => {
     setBusy(true);
     setErr('');
+    const neu: AnlageFoto[] = [];
+    let failed = 0;
+    for (const file of files) {
+      try {
+        neu.push({ id: newId(), bild: await compressImage(file, 1600, 0.8), titel: '', punkte: [] });
+      } catch {
+        failed++;
+      }
+    }
     try {
-      const bild = await compressImage(file, 1600, 0.8);
-      await store([...fotos, { id: newId(), bild, titel: '', punkte: [] }]);
-    } catch {
-      setErr('Foto konnte nicht gelesen werden.');
+      // aktuellen Stand neu lesen, falls inzwischen etwas geaendert wurde
+      const cur = (await db.anlagen.get(id))?.fotos ?? [];
+      if (neu.length) await store([...cur, ...neu]);
+      if (failed) setErr(`${failed} Foto${failed > 1 ? 's' : ''} konnte${failed > 1 ? 'n' : ''} nicht gelesen werden.`);
     } finally {
       setBusy(false);
     }
@@ -63,7 +73,7 @@ export default function AnlageFotosEdit({ id }: { id: number }) {
   return (
     <Page title={`Fotos – ${anlageLabel(anlage)}`} back={`/anlage/${id}`}>
       <Alert tone="blue" title="So geht's">
-        Foto aufnehmen, dann «Punkt setzen» und auf die Komponente im Foto tippen. Bezeichnung wählen oder eintippen. Alles wird sofort gespeichert.
+        Foto mit der Kamera aufnehmen oder aus der Galerie wählen (auch mehrere), dann «Punkt setzen» und auf die Komponente im Foto tippen. Bezeichnung wählen oder eintippen. Alles wird sofort gespeichert.
       </Alert>
       {fotos.map((f, i) => (
         <FotoEditor
@@ -81,21 +91,10 @@ export default function AnlageFotosEdit({ id }: { id: number }) {
         />
       ))}
       {err && <Alert tone="red" title={err} />}
-      <label className={`w-full min-h-14 rounded-2xl border-2 border-dashed border-brand text-brand font-bold text-lg flex items-center justify-center gap-2 ${busy ? 'opacity-50' : 'cursor-pointer'}`}>
-        <Camera size={26} /> {busy ? 'Wird verarbeitet …' : 'Foto hinzufügen'}
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          disabled={busy}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (file) void add(file);
-          }}
-        />
-      </label>
+      <div className="space-y-1">
+        <p className="font-semibold text-center">{busy ? 'Wird verarbeitet …' : 'Foto hinzufügen'}</p>
+        <PhotoPicker variant="outline" multiple disabled={busy} onFiles={(files) => void add(files)} />
+      </div>
     </Page>
   );
 }

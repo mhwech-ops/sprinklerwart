@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Camera, Save, Trash2 } from 'lucide-react';
+import { Save, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, CheckDateField, MissingList, Page, TextArea, TextInput } from '../components/ui';
 import { applyCheckDate, checkDateError } from '../lib/edit';
 import { SignaturePad } from '../components/SignaturePad';
@@ -10,6 +10,7 @@ import { AnlageBadge } from '../components/AnlageBadge';
 import { addCheck } from '../lib/db';
 import { navigate } from '../lib/router';
 import { compressImage } from '../lib/image';
+import { PhotoPicker } from '../components/PhotoPicker';
 import type { Anlage, LagerCheck, LagerPunkt } from '../lib/types';
 
 export default function Lager() {
@@ -83,19 +84,7 @@ function LagerForm({ anlage: a }: { anlage: Anlage }) {
                   </button>
                 </div>
               ) : (
-                <label className="min-h-14 rounded-2xl bg-brand text-white font-semibold text-lg flex items-center justify-center gap-2 cursor-pointer">
-                  <Camera size={26} /> Foto aufnehmen
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (f) set(i, { foto: await compressImage(f) });
-                    }}
-                  />
-                </label>
+                <PhotoPicker onFiles={async ([f]) => set(i, { foto: await compressImage(f) })} />
               )}
               <TextInput label="Ort" value={p.ort} onChange={(v) => set(i, { ort: v })} required placeholder="z.B. Regal 14, Gang B" />
               <TextArea label="Bemerkung" value={p.bemerkung} onChange={(v) => set(i, { bemerkung: v })} />
