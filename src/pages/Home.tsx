@@ -10,6 +10,7 @@ import { anlageLabel } from '../lib/defaults';
 import { StatusPill } from '../components/ui';
 import { useState } from 'react';
 import { kontrollbuchPdf } from '../lib/kontrollbuchPdf';
+import { AnlageFotosButton } from '../components/AnlageFotos';
 import { downloadBlob } from '../lib/csv';
 import { monthKey, monthLabel } from '../lib/dates';
 import type { Settings as AppSettings } from '../lib/types';
@@ -192,6 +193,12 @@ export default function Home() {
           </div>
         )}
 
+        {anlage?.fotos?.length ? (
+          <div className="flex items-center justify-between gap-2 bg-white rounded-2xl shadow-sm p-2 pl-3">
+            <span className="font-semibold text-gray-700">{anlage.fotos.length} Foto{anlage.fotos.length > 1 ? 's' : ''} mit Komponenten</span>
+            <AnlageFotosButton anlage={anlage} />
+          </div>
+        ) : null}
         {anlage && (
           <div className="grid sm:grid-cols-2 gap-3">
             <Tile title="Wöchentliche Kontrolle" icon={<CalendarCheck size={36} />} last={last?.get(`${anlage.id}-weekly`)} interval={WEEK} to="/woche" color="bg-brand" />

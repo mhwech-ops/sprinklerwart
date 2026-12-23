@@ -82,6 +82,7 @@ Adresse danach: `https://mhwech-ops.github.io/sprinklerwart/`
   - jährliche Kontrolle: Probealarm zur öffentlichen Feuermeldestelle
   - Meldungen (Ausserbetriebsetzung, Inbetriebsetzung, Auslösung) und Abnahme/Kontrollen/Wartung
   - Kontrollbuch-Seite als PDF (Monat, je Anlage eine A4-Seite im Layout der Vorlage)
+- Fotos pro Anlage mit nummerierten Komponenten (bei jeder Kontrolle über «Fotos» abrufbar)
 - Hilfe «Wenn etwas nicht stimmt» mit Anruf-Buttons, 7 goldene Regeln
 - Verlauf mit Filter, Detailansicht, Druckdiagramm mit Sollband
 - Export: Kontrollblatt-PDF, Monatsbericht-PDF, CSV (Excel), JSON-Backup + Wiederherstellen

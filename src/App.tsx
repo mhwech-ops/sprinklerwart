@@ -11,6 +11,7 @@ import SettingsPage from './pages/Settings';
 import CheckEdit from './pages/CheckEdit';
 import Yearly from './pages/Yearly';
 import Meldungen from './pages/Meldungen';
+import AnlageFotosEdit from './pages/AnlageFotosEdit';
 import Anlagen, { AnlageEdit } from './pages/Anlagen';
 
 export default function App() {
@@ -19,6 +20,8 @@ export default function App() {
   if (edit) return <CheckEdit key={edit[1]} id={Number(edit[1])} />;
   const detail = route.match(/^\/verlauf\/(\d+)$/);
   if (detail) return <CheckDetail id={Number(detail[1])} />;
+  const fotos = route.match(/^\/anlage\/(\d+)\/fotos$/);
+  if (fotos) return <AnlageFotosEdit key={fotos[1]} id={Number(fotos[1])} />;
   const anlage = route.match(/^\/anlage\/(\d+)$/);
   if (anlage) return <AnlageEdit key={anlage[1]} id={Number(anlage[1])} />;
   switch (route) {

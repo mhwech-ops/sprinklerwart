@@ -17,6 +17,21 @@ export interface AnlageConfig {
   behaelter?: boolean;
 }
 
+/** Markierung auf einem Anlagen-Foto; x/y relativ (0..1), Nummer = Position + 1 */
+export interface FotoPunkt {
+  x: number;
+  y: number;
+  text: string;
+}
+
+export interface AnlageFoto {
+  id: string;
+  /** JPEG data URL (verkleinert) */
+  bild: string;
+  titel: string;
+  punkte: FotoPunkt[];
+}
+
 export interface Anlage extends AnlageConfig {
   id?: number;
   /** z.B. "Sprinkler 1" */
@@ -24,6 +39,8 @@ export interface Anlage extends AnlageConfig {
   /** z.B. "Ladenlokal" */
   bereich: string;
   sort: number;
+  /** Fotos mit beschrifteten Komponenten */
+  fotos?: AnlageFoto[];
 }
 
 export interface Settings {

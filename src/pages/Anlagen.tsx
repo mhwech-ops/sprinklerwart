@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowDown, ArrowUp, Building2, ChevronRight, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Building2, Camera, ChevronRight, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, Page, TextInput, YesNo } from '../components/ui';
 import { addAnlage, db, listAnlagen } from '../lib/db';
 import { DEFAULT_ANLAGE, anlageLabel, applyGlykol, hasBehaelter, hasGlykol } from '../lib/defaults';
@@ -115,6 +115,8 @@ export function AnlageEdit({ id }: { id: number }) {
       }
       out[key] = { label: soll[key].label.trim(), min, max };
     }
+    // Fotos werden auf eigener Seite direkt gespeichert: aktuellen Stand nicht ueberschreiben
+    out.fotos = (await db.anlagen.get(id))?.fotos;
     await db.anlagen.put(out);
     setF(out);
     setMsg({ tone: 'green', text: 'Gespeichert.' });
@@ -135,6 +137,14 @@ export function AnlageEdit({ id }: { id: number }) {
         <h2 className="font-bold text-lg text-brand">Bezeichnung</h2>
         <TextInput label="Name" value={f.name} onChange={(v) => set({ name: v })} required placeholder="z.B. Sprinkler 1" />
         <TextInput label="Bereich" value={f.bereich} onChange={(v) => set({ bereich: v })} placeholder="z.B. Ladenlokal, Aussenbereich, Parkhaus" />
+      </Card>
+
+      <Card className="space-y-3">
+        <h2 className="font-bold text-lg text-brand">Fotos & Komponenten</h2>
+        <p className="text-gray-600">Fotos der Anlage mit nummerierten Bezeichnungen (Alarmventil, Manometer, Schieber …). Sichtbar bei jeder Kontrolle.</p>
+        <Button variant="outline" className="w-full" onClick={() => navigate(`/anlage/${id}/fotos`)}>
+          <Camera size={22} /> Fotos bearbeiten ({stored?.fotos?.length ?? 0})
+        </Button>
       </Card>
 
       <Card className="space-y-3">
