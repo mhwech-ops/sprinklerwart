@@ -8,3 +8,4 @@ sprinklerwart-app.zip
 # Signier-Schluessel nur verschluesselt im Repo
 *.keystore
 *.jks
+Kontrollbuch-Beispiel.pdf
